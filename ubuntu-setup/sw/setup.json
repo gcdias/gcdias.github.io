@@ -12,6 +12,7 @@
       "Grub Customizer": {"type": "apt", "args": "grub-customizer", "ppa": "ppa:danielrichter2007/grub-customizer" },
       "Gnome scanner": { "type": "apt", "args": "simple-scan", "sel": true },
       "Gnome Wireless Display": { "type": "apt", "args": "gnome-network-displays", "sel": true },
+      "Gnome Sound Recorder": { "type": "apt", "args": "gnome-sound-recorder", "sel": true },
       "Gnome Software Updates": { "type": "apt", "args": "software-properties-gtk", "gnome": "50", "sel": true },
       "Wayland Clipboard Manager": { "type": "apt", "args": "wl-clipboard", "sel": true },
       "Microsoft Edge": { "type": "script", "args": "msedge", "sel": true },
