@@ -18,12 +18,14 @@ function reboot-win(){
 }
 
 function git-config(){
-    p=($(zenity --forms --text="Git Config" --add-entry="email" --add-entry="username" --add-combo="Scope" --combo-values="Local|Global" --separator=" "))
+    local p=("${1}" "${2}" "${3}")
+    test -z "${p[2]}" && p=($(zenity --forms --text="Git Config" --add-entry="email" --add-entry="username" --add-combo="Scope" --combo-values="Local|Global" --separator=" "))
     test -z "${p[0]}" && echo "Email is required." && return 1
     test -z "${p[1]}" && echo "Username is required." && return 1
     case "${p[2],,}" in
         local)  git config user.email "${p[0]}" && git config user.name "${p[1]}" ;;
         global) git config --global user.email "${p[0]}" && git config --global user.name "${p[1]}" ;;
+        *) echo "Usage: git-config [<email> <username> <local|global>]" && return 1;;
     esac
     test $? -eq 0 && echo "Git config updated." || "Error updating Git config."
 }

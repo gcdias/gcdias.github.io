@@ -84,6 +84,8 @@ h2 { margin: 0; font: 700 1.1rem ui-sans-serif, system-ui, sans-serif; letter-sp
 .source-canvas[hidden] { display: none; }
 .source-canvas { height: auto; cursor: crosshair; touch-action: manipulation; }
 .camera-preview { height: auto; cursor: crosshair; }
+.camera-view .picker-media { height: clamp(210px, 27vw, 340px); overflow: hidden; border-radius: 12px; }
+.camera-view .camera-preview { height: 100%; max-height: none; object-fit: cover; border-radius: inherit; }
 .source-canvas:focus-visible, .camera-preview:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .pick-marker { position: absolute; z-index: 1; top: 0; left: 0; width: 22px; height: 22px; border: 2px solid #fff; border-radius: 50%; background: var(--current-color, #4ad9a7); box-shadow: 0 0 0 1px rgba(0,0,0,.75), 0 2px 7px rgba(0,0,0,.55); transform: translate(-50%, -50%); pointer-events: none; }
 .pick-marker[hidden] { display: none; }
@@ -171,8 +173,10 @@ h2 { margin: 0; font: 700 1.1rem ui-sans-serif, system-ui, sans-serif; letter-sp
   h1 { font-size: clamp(2.8rem, 13vw, 4rem); }
   .intro-copy { max-width: 440px; font-size: .88rem; }
   .studio { grid-template-columns: 1fr; }
+  .picker-panel { position: sticky; top: 0; z-index: 2; }
   .color-field { height: clamp(220px, 67vw, 340px); }
   .source-canvas, .camera-preview { max-height: clamp(220px, 67vw, 340px); }
+  .camera-view .picker-media { height: clamp(220px, 67vw, 340px); }
   .details-column { grid-template-rows: auto auto; }
   .formats-panel { min-height: auto; }
   .format-controls { min-height: 155px; }

@@ -218,12 +218,32 @@ function updateContrast() {
   elements.contrastBest.textContent = `Best text: ${best}`;
 }
 
-function updatePickMarker(marker, point, hex) {
-  marker.hidden = !point;
-  if (!point) return;
-  marker.style.left = `${point.x * 100}%`;
-  marker.style.top = `${point.y * 100}%`;
+function updatePickMarker(marker, point, hex, media = null) {
+  marker.hidden = !point || Boolean(media && (
+    !media.videoWidth || !media.videoHeight || !media.clientWidth || !media.clientHeight
+  ));
+  if (marker.hidden) return;
+  if (media) {
+    const { displayedWidth, displayedHeight, offsetX, offsetY } = getCoverMetrics(media);
+    marker.style.left = `${media.clientLeft + offsetX + point.x * displayedWidth}px`;
+    marker.style.top = `${media.clientTop + offsetY + point.y * displayedHeight}px`;
+  } else {
+    marker.style.left = `${point.x * 100}%`;
+    marker.style.top = `${point.y * 100}%`;
+  }
   marker.style.backgroundColor = hex;
+}
+
+function getCoverMetrics(video) {
+  const scale = Math.max(video.clientWidth / video.videoWidth, video.clientHeight / video.videoHeight);
+  const displayedWidth = video.videoWidth * scale;
+  const displayedHeight = video.videoHeight * scale;
+  return {
+    displayedWidth,
+    displayedHeight,
+    offsetX: (video.clientWidth - displayedWidth) / 2,
+    offsetY: (video.clientHeight - displayedHeight) / 2
+  };
 }
 
 function syncUI(renderControls = true) {
@@ -232,10 +252,11 @@ function syncUI(renderControls = true) {
   document.documentElement.style.setProperty("--current-color", hex);
   elements.previewHex.textContent = hex;
   updatePickMarker(elements.photoMarker, state.photoPoint, hex);
-  updatePickMarker(elements.cameraMarker, state.cameraPoint, hex);
+  updatePickMarker(elements.cameraMarker, state.cameraPoint, hex, elements.cameraPreview);
   updateHueUI();
   updateContrast();
   if (renderControls) renderFormat();
+  else updateChannelTracks();
   const url = new URL(window.location.href);
   url.searchParams.set("color", hex.slice(1).toLowerCase());
   window.history.replaceState({}, "", url);
@@ -291,6 +312,42 @@ function makeRange(id, label, value, max, unit = "") {
   number.addEventListener("input", () => update(number.value));
   row.append(title, slider, number);
   return row;
+}
+
+function colorForChannel(format, key, value) {
+  if (format === "rgb") return roundedColor({ ...state.color, [key]: value });
+  if (key === "h") return roundedColor(hslToRgb(value, 100, 50));
+  if (format === "hsv") {
+    const current = rgbToHsv(state.color);
+    current[key] = value / 100;
+    return roundedColor(hsvToRgb(current.h, current.s, current.v));
+  }
+  const current = format === "hsl" ? rgbToHsl(state.color) : rgbToHwb(state.color);
+  current[key] = value;
+  return roundedColor(format === "hsl"
+    ? hslToRgb(current.h, current.s, current.l)
+    : hwbToRgb(current.h, current.w, current.b));
+}
+
+function updateChannelTracks() {
+  const keys = formatDetails[state.format].channels;
+  if (!keys.length) return;
+  const maxes = state.format === "rgb"
+    ? { r: 255, g: 255, b: 255 }
+    : state.format === "hsv"
+      ? { h: 359, s: 100, v: 100 }
+      : { h: 359, s: 100, l: 100, w: 100, b: 100 };
+  keys.forEach(key => {
+    const max = maxes[key.toLowerCase()];
+    const steps = key.toLowerCase() === "h" ? 13 : 6;
+    const stops = Array.from({ length: steps }, (_, index) => {
+      const percent = index / (steps - 1);
+      const color = hexColor(colorForChannel(state.format, key.toLowerCase(), max * percent));
+      return `${color} ${percent * 100}%`;
+    });
+    document.getElementById(`channel-${key.toLowerCase()}`)
+      ?.style.setProperty("--track", `linear-gradient(90deg, ${stops.join(", ")})`);
+  });
 }
 
 function renderFormat() {
@@ -370,6 +427,7 @@ function renderFormat() {
   row.className = "channels";
   keys.forEach(key => row.append(makeRange(key, key, values[key.toLowerCase()], maxes[key.toLowerCase()])));
   elements.formatControls.append(row);
+  updateChannelTracks();
 }
 
 function parseColor(value) {
@@ -499,6 +557,7 @@ async function startCamera() {
     elements.cameraPreview.srcObject = stream;
     await elements.cameraPreview.play();
     elements.cameraHint.textContent = "Select any point in the live preview to pick its color.";
+    updatePickMarker(elements.cameraMarker, state.cameraPoint, hexColor(state.color), elements.cameraPreview);
   } catch (error) {
     if (requestId !== state.cameraRequestId) return;
     console.error("Could not start camera:", error);
@@ -601,11 +660,7 @@ function pickCameraColor(clientX, clientY) {
   const contentWidth = video.clientWidth;
   const contentHeight = video.clientHeight;
   if (!contentWidth || !contentHeight) return;
-  const scale = Math.min(contentWidth / video.videoWidth, contentHeight / video.videoHeight);
-  const displayedWidth = video.videoWidth * scale;
-  const displayedHeight = video.videoHeight * scale;
-  const offsetX = (contentWidth - displayedWidth) / 2;
-  const offsetY = (contentHeight - displayedHeight) / 2;
+  const { displayedWidth, displayedHeight, offsetX, offsetY } = getCoverMetrics(video);
   const pointX = clientX - bounds.left - video.clientLeft - offsetX;
   const pointY = clientY - bounds.top - video.clientTop - offsetY;
   if (pointX < 0 || pointX >= displayedWidth || pointY < 0 || pointY >= displayedHeight) return;
