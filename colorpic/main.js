@@ -13,10 +13,14 @@ const state = {
 
 const elements = {
   pickerModes: [...document.querySelectorAll("[data-picker-mode]")],
+  studio: document.getElementById("studio"),
   fieldView: document.getElementById("field-view"),
+  formatsView: document.getElementById("formats-view"),
   photoView: document.getElementById("photo-view"),
   cameraView: document.getElementById("camera-view"),
   cameraMode: document.getElementById("camera-mode"),
+  formatsPanel: document.getElementById("formats-panel"),
+  formatsPlaceholder: document.getElementById("formats-placeholder"),
   colorField: document.getElementById("color-field"),
   crosshair: document.getElementById("color-field-crosshair"),
   hueSlider: document.getElementById("hue-slider"),
@@ -575,10 +579,14 @@ function setPickerMode(mode) {
   elements.pickerModes.forEach(button => {
     button.setAttribute("aria-pressed", String(button.dataset.pickerMode === mode));
   });
+  elements.studio.classList.toggle("formats-mode", mode === "formats");
   elements.fieldView.hidden = mode !== "field";
+  elements.formatsView.hidden = mode !== "formats";
   elements.photoView.hidden = mode !== "photo";
   elements.cameraView.hidden = mode !== "camera";
   elements.fieldHint.hidden = mode !== "field";
+  if (mode === "formats") elements.formatsView.append(elements.formatsPanel);
+  else elements.formatsPlaceholder.before(elements.formatsPanel);
   if (mode === "camera") startCamera();
 }
 

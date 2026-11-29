@@ -42,7 +42,7 @@
         <p class="intro-copy">A playful space to explore color. Pick, tweak, and copy values in the format that fits your work.</p>
       </section>
 
-      <section class="studio" aria-label="Color picker">
+      <section class="studio" id="studio" aria-label="Color picker">
         <div class="picker-panel panel">
           <div class="panel-heading">
             <div>
@@ -52,7 +52,8 @@
           </div>
 
           <div class="picker-modes" role="group" aria-label="Choose a color picking method">
-            <button class="picker-mode" type="button" data-picker-mode="field" aria-pressed="true">Color field</button>
+            <button class="picker-mode" type="button" data-picker-mode="field" aria-pressed="true">Field</button>
+            <button class="picker-mode" type="button" data-picker-mode="formats" aria-pressed="false">Formats</button>
             <button class="picker-mode" type="button" data-picker-mode="photo" aria-pressed="false">Photo</button>
             <button class="picker-mode" id="camera-mode" type="button" data-picker-mode="camera" aria-pressed="false" hidden>Camera</button>
           </div>
@@ -65,6 +66,8 @@
             <input class="hue-slider" id="hue-slider" type="range" min="0" max="359" value="159">
             <div class="range-labels"><span>Hue</span><output id="hue-value">159°</output></div>
           </div>
+
+          <div class="picker-view formats-view" id="formats-view" hidden></div>
 
           <div class="picker-view photo-view" id="photo-view" hidden>
             <label class="button button-quiet photo-upload" for="photo-input">Choose a photo</label>
@@ -99,7 +102,8 @@
         </div>
 
         <div class="details-column">
-          <section class="formats-panel panel" aria-labelledby="formats-title">
+          <div id="formats-placeholder" hidden></div>
+          <section class="formats-panel panel" id="formats-panel" aria-labelledby="formats-title">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">02 / VALUES</p>
