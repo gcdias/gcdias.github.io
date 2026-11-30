@@ -162,7 +162,8 @@ function alias-update(){
 }
 
 function palette(){
-    echo -e "\e[30m● \e[31m● \e[32m● \e[33m● \e[34m● \e[35m● \e[36m● \e[37m●\n\e[90m● \e[91m● \e[92m● \e[93m● \e[94m● \e[95m● \e[96m● \e[97m●\e[0m"
+    echo -e "\nUsage: \\\e[<XX>m:\n\e[30m● 30 \e[31m● 31 \e[32m● 32 \e[33m● 33 \e[34m● 34 \e[35m● 35 \e[36m● 36 \e[37m● 37\n\e[90m● 90 \e[91m● 91 \e[92m● 92 \e[93m● 93 \e[94m● 94 \e[95m● 95 \e[96m● 96 \e[97m● 97\e[0m"
+    echo -e "\n\e[40m 40  \e[41m 41  \e[42m 42  \e[43m 43  \e[44m 44  \e[45m 45  \e[46m 46  \e[47;30m 47  \n\e[100;0m 100 \e[101m 101 \e[102m 102 \e[103m 103 \e[104m 104 \e[105m 105 \e[106m 106 \e[107;30m 107 \e[0;0m\n"
 }
 
 function alias-help(){
