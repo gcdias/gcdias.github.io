@@ -143,7 +143,7 @@ function ff-tag() {
     done
 }
 
-# example usage: install-gnome-extension blur-my-shell@aunetx caffeine@patapon.info globalmenu@ShiroOSL.github.io tinted-shell@pakovm user-stylesheet@tomaszgasior.pl
+# example usage: install-gnome-extension blur-my-shell@aunetx caffeine@patapon.info
 function install-gnome-extensions() {
     test -z "$1" && echo "Usage: install-gnome-extension <user-ids>..." && return 1
     local id
