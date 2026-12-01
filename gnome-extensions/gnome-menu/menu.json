@@ -73,7 +73,7 @@
             "type": "app",
             "countdown": "60",
             "dmsg":  "The system will shutdown automatically",
-            "link": "shutdown now",
+            "link": "systemctl poweroff",
             "break": true
         },
         "logout": {
