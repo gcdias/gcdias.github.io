@@ -1,7 +1,10 @@
-const cacheName = "bubble-level-static-v13";
+const cacheName = "bubble-level-static-v16";
 const appPath = "/sensors/";
 const assets = [
   `${appPath}level.html`,
+  `${appPath}level.css`,
+  `${appPath}level.js`,
+  `${appPath}compass.svg`,
   `${appPath}site.webmanifest`,
   `${appPath}icon.svg`
 ];
@@ -30,6 +33,19 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(appPath)) return;
+
+  if (request.cache === "reload") {
+    event.respondWith(
+      fetch(request).then(async response => {
+        if (response.ok) {
+          const cache = await caches.open(cacheName);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      })
+    );
+    return;
+  }
 
   event.respondWith(
     caches.open(cacheName).then(async cache => {
