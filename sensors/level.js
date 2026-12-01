@@ -230,7 +230,7 @@
       holdButton.addEventListener("click", () => {
         state.held = !state.held;
         holdButton.setAttribute("aria-pressed", String(state.held));
-        holdButton.textContent = state.held ? "▶ Resume Reading" : "Ⅱ Hold Reading";
+        holdButton.textContent = state.held ? "▶ Resume" : "Ⅱ Hold";
         hint.textContent = state.held ? "Reading held. Tap Resume Reading to continue." : "Live readings resumed.";
       });
 
@@ -299,7 +299,7 @@
         state.pointerPreview = false;
         state.held = false;
         holdButton.setAttribute("aria-pressed", "false");
-        holdButton.textContent = "Ⅱ Hold Reading";
+        holdButton.textContent = "Ⅱ Hold";
         hint.textContent = state.hasSensor
           ? "Calibration reset. Place your device on any surface."
           : "Tilt your device to measure. Drag the bubble to preview.";
