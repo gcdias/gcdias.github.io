@@ -1,4 +1,4 @@
-const cacheName = "bubble-level-static-v2";
+const cacheName = "bubble-level-static-v13";
 const appPath = "/sensors/";
 const assets = [
   `${appPath}level.html`,

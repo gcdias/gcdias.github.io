@@ -98,39 +98,6 @@
 
     .install.is-visible { display: inline-flex; }
 
-    .mode-tabs {
-      display: flex;
-      align-items: stretch;
-      gap: 3px;
-      margin: 12px -8px 18px;
-      padding: 0 8px;
-      border-bottom: 1px solid #243b2c;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .mode-tabs::-webkit-scrollbar { display: none; }
-
-    .mode-tab {
-      flex: 0 0 auto;
-      min-height: 35px;
-      padding: 0 12px;
-      border: 1px solid transparent;
-      border-bottom: 0;
-      border-radius: 9px 9px 0 0;
-      background: transparent;
-      color: #64816d;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .mode-tab[aria-selected="true"] {
-      border-color: #244b32;
-      background: #1a2a20;
-      color: var(--green-bright);
-    }
-
     button:focus-visible {
       outline: 2px solid var(--green-bright);
       outline-offset: 3px;
@@ -139,8 +106,8 @@
     .level-display {
       position: relative;
       flex: 1 1 auto;
-      min-height: 250px;
-      max-height: min(54vh, 500px);
+      min-height: 360px;
+      max-height: min(70vh, 640px);
       border: 1px solid #20392a;
       border-radius: 15px;
       background-color: #17211b;
@@ -173,6 +140,49 @@
       bottom: 0;
       left: 50%;
       border-left-width: 1px;
+    }
+
+    .compass-widget {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    .compass-rose {
+      width: min(74vw, 410px, calc(100% - 48px));
+      height: min(74vw, 410px, calc(100% - 48px));
+      filter: brightness(0) invert(1);
+      overflow: visible;
+      transition: transform .12s ease-out;
+      transform-origin: center;
+    }
+
+    .compass-readout {
+      position: absolute;
+      z-index: 4;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border: 1px solid #24452f;
+      border-radius: 999px;
+      background: rgba(23, 34, 27, .94);
+      color: var(--green-bright);
+      font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+
+    .compass-label {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .06em;
     }
 
     .target-ring {
@@ -212,12 +222,22 @@
       border: 1px solid #43ef8c;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 34% 30%, rgba(216, 255, 227, .72) 0 13%, transparent 15%),
-        radial-gradient(circle at 50% 55%, rgba(43, 214, 117, .9), rgba(20, 130, 67, .86));
-      box-shadow: 0 0 0 5px rgba(43, 214, 117, .1), 0 0 16px rgba(43, 214, 117, .28);
+        radial-gradient(circle at 34% 30%, rgba(216, 255, 227, .38) 0 13%, transparent 15%),
+        radial-gradient(circle at 50% 55%, rgba(43, 214, 117, .42), rgba(20, 130, 67, .2));
+      box-shadow: 0 0 0 3px rgba(43, 214, 117, .08), 0 0 12px rgba(43, 214, 117, .16);
+      backdrop-filter: blur(1px);
       transform: translate(-50%, -50%);
       transition: top .12s ease-out, left .12s ease-out;
       pointer-events: none;
+    }
+
+    .bubble::before {
+      position: absolute;
+      inset: -9px;
+      border: 1px solid rgba(67, 239, 140, .9);
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(43, 214, 117, .18);
+      content: "";
     }
 
     .bubble.is-dragging { transition: none; }
@@ -231,11 +251,92 @@
       box-shadow: inset 0 0 0 1px rgba(13, 30, 36, .9);
     }
 
+    .spirit::before {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 50%;
+      width: 30px;
+      height: 30px;
+      border: 1px solid rgba(67, 239, 140, .8);
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(43, 214, 117, .16);
+      content: "";
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .ruler-scale {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .ruler-tick {
+      position: absolute;
+      display: block;
+      background: rgba(149, 190, 157, .62);
+    }
+
+    .ruler-tick.is-major { background: rgba(205, 230, 209, .92); }
+    .ruler-tick.is-zero { background: var(--green-bright); }
+
+    .ruler-label {
+      position: absolute;
+      z-index: 1;
+      padding: 1px 2px;
+      border-radius: 3px;
+      background: rgba(23, 34, 27, .92);
+      color: #e3f0e5;
+      font: 600 7px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+
+    .ruler-horizontal .ruler-tick {
+      top: 2px;
+      left: var(--position);
+      width: 1px;
+      height: 5px;
+      transform: translateX(-50%);
+    }
+
+    .ruler-horizontal .ruler-tick.is-major { height: 10px; }
+    .ruler-horizontal .ruler-tick.is-zero { height: 13px; }
+
+    .ruler-horizontal .ruler-label {
+      top: 15px;
+      left: var(--position);
+      transform: translateX(-50%);
+    }
+
+    .ruler-horizontal .ruler-label.is-start { transform: translateX(0); }
+    .ruler-horizontal .ruler-label.is-end { transform: translateX(-100%); }
+
+    .ruler-vertical .ruler-tick {
+      top: var(--position);
+      left: 2px;
+      width: 5px;
+      height: 1px;
+      transform: translateY(-50%);
+    }
+
+    .ruler-vertical .ruler-tick.is-major { width: 10px; }
+    .ruler-vertical .ruler-tick.is-zero { width: 13px; }
+
+    .ruler-vertical .ruler-label {
+      top: var(--position);
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .ruler-vertical .ruler-label.is-start { transform: translate(-50%, 0); }
+    .ruler-vertical .ruler-label.is-end { transform: translate(-50%, -100%); }
+
     .spirit-horizontal {
       right: 15%;
-      bottom: 8%;
+      bottom: 0;
       left: 15%;
-      height: 28px;
+      height: 36px;
     }
 
     .spirit-vertical {
@@ -247,12 +348,16 @@
 
     .spirit-marker {
       position: absolute;
+      z-index: 3;
       top: 50%;
       left: calc(50% + var(--marker-x, 0px));
       width: 22px;
       height: 22px;
+      border: 1px solid rgba(67, 239, 140, .9);
       border-radius: 50%;
-      background: #27c96e;
+      background: radial-gradient(circle at 35% 30%, rgba(216, 255, 227, .35), rgba(43, 214, 117, .28) 55%, rgba(20, 130, 67, .18));
+      box-shadow: 0 0 8px rgba(43, 214, 117, .14);
+      backdrop-filter: blur(1px);
       transform: translate(-50%, -50%);
       transition: left .12s ease-out, top .12s ease-out;
     }
@@ -362,22 +467,16 @@
       text-align: center;
     }
 
-    .mode-horizontal .spirit-vertical,
-    .mode-horizontal .reading-y { display: none; }
-
-    .mode-vertical .spirit-horizontal,
-    .mode-vertical .reading-x { display: none; }
+    .hint.is-error { color: #ff9a79; }
 
     @media (max-width: 600px) {
       .app { padding: 14px 13px max(16px, env(safe-area-inset-bottom)); }
       .topbar { align-items: flex-start; }
       .precision { padding: 6px 8px; font-size: 10px; }
-      .mode-tabs { margin-top: 10px; margin-bottom: 12px; }
-      .mode-tab { padding: 0 10px; font-size: 11px; }
-      .level-display { min-height: 270px; max-height: 45vh; }
+      .level-display { min-height: 320px; max-height: 60vh; }
       .target-ring { width: min(44vw, 190px); }
-      .spirit-horizontal { right: 10%; left: 10%; bottom: 7%; }
-      .spirit-vertical { right: 5%; top: 21%; bottom: 21%; }
+      .spirit-horizontal { right: 10%; left: 10%; bottom: 2%; }
+      .spirit-vertical { right: 1%; top: 21%; bottom: 21%; }
       .actions { padding-right: 0; padding-left: 0; gap: 7px; }
       .action { padding: 0 11px; font-size: 11px; }
       .hint { margin-top: 9px; }
@@ -385,7 +484,6 @@
 
     @media (max-height: 620px) and (min-width: 601px) {
       .app { padding-top: 12px; padding-bottom: 12px; }
-      .mode-tabs { margin-top: 8px; margin-bottom: 10px; }
       .level-display { min-height: 205px; }
       .readings { margin-top: 10px; margin-bottom: 8px; }
       .actions { padding-top: 9px; }
@@ -407,21 +505,116 @@
       <button id="installButton" class="install" type="button">＋ Install app</button>
     </header>
 
-    <nav class="mode-tabs" role="tablist" aria-label="Level mode">
-      <button class="mode-tab" type="button" role="tab" data-mode="dual" aria-selected="true">⊕ Dual-Axis</button>
-      <button class="mode-tab" type="button" role="tab" data-mode="horizontal" aria-selected="false">━ Horizontal</button>
-      <button class="mode-tab" type="button" role="tab" data-mode="vertical" aria-selected="false">┃ Vertical</button>
-      <button class="mode-tab" type="button" role="tab" data-mode="plumb" aria-selected="false">▼ Plumb Line</button>
-      <button class="mode-tab" type="button" role="tab" data-mode="inclinometer" aria-selected="false">◢ Inclinometer</button>
-    </nav>
-
     <section id="levelDisplay" class="level-display" aria-label="Bubble level display. Drag to preview a tilt.">
       <div class="axis axis-x"></div>
       <div class="axis axis-y"></div>
+      <figure class="compass-widget" aria-label="Compass heading">
+        <svg id="compassRose" class="compass-rose" viewBox="0 0 1024 1024" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="compassTitle">
+          <title id="compassTitle">Compass rose</title>
+          <g fill="none" stroke="#404040" stroke-linecap="round">
+            <path id="deg90" d="m512 120-.05 36m-392 392 36 .05m748 .95 36 .05m-356 356-.05 36"/>
+            <use href="#deg90" transform="rotate(10 512 512)"/>
+            <use href="#deg90" transform="rotate(20 512 512)"/>
+            <use href="#deg90" transform="rotate(30 512 512)"/>
+            <use href="#deg90" transform="rotate(40 512 512)"/>
+            <use href="#deg90" transform="rotate(50 512 512)"/>
+            <use href="#deg90" transform="rotate(60 512 512)"/>
+            <use href="#deg90" transform="rotate(70 512 512)"/>
+            <use href="#deg90" transform="rotate(80 512 512)"/>
+            <use id="deg5" href="#deg90" transform="rotate(5 512 512)"/>
+            <use href="#deg5" transform="rotate(10 512 512)"/>
+            <use href="#deg5" transform="rotate(20 512 512)"/>
+            <use href="#deg5" transform="rotate(30 512 512)"/>
+            <use href="#deg5" transform="rotate(40 512 512)"/>
+            <use href="#deg5" transform="rotate(50 512 512)"/>
+            <use href="#deg5" transform="rotate(60 512 512)"/>
+            <use href="#deg5" transform="rotate(70 512 512)"/>
+            <use href="#deg5" transform="rotate(80 512 512)"/>
+            <g id="gdeg1">
+              <path id="deg1" transform="rotate(1 512 512)" d="m512 138v18m-374 374h18m729 0h20m-355 355v20"/>
+              <use href="#deg1" transform="rotate(1 512 512)"/>
+              <use href="#deg1" transform="rotate(2 512 512)"/>
+              <use href="#deg1" transform="rotate(3 512 512)"/>
+              <use href="#deg1" transform="rotate(5 512 512)"/>
+              <use href="#deg1" transform="rotate(6 512 512)"/>
+              <use href="#deg1" transform="rotate(7 512 512)"/>
+              <use href="#deg1" transform="rotate(8 512 512)"/>
+            </g>
+            <use href="#gdeg1" transform="rotate(10 512 512)"/>
+            <use href="#gdeg1" transform="rotate(20 512 512)"/>
+            <use href="#gdeg1" transform="rotate(30 512 512)"/>
+            <use href="#gdeg1" transform="rotate(40 512 512)"/>
+            <use href="#gdeg1" transform="rotate(50 512 512)"/>
+            <use href="#gdeg1" transform="rotate(60 512 512)"/>
+            <use href="#gdeg1" transform="rotate(70 512 512)"/>
+            <use href="#gdeg1" transform="rotate(80 512 512)"/>
+            <g fill="none" stroke="#000">
+              <circle cx="512" cy="512" r="184.7" stroke-width="1.847"/>
+              <circle cx="512" cy="512" r="200" stroke-width="6"/>
+              <circle cx="512" cy="512" r="235" stroke-width="8"/>
+              <circle cx="512" cy="512" r="290" stroke-width="1"/>
+              <circle cx="512" cy="512" r="350" stroke-width="8"/>
+            </g>
+          </g>
+          <g font-family="'DejaVu Sans'" font-size="18" font-weight="bold" text-anchor="middle">
+            <text font-size="36" x="512" y="48">N</text>
+            <text transform="rotate(15 512 512)" x="512" y="96">15</text>
+            <text transform="rotate(30 512 512)" x="512" y="96">30</text>
+            <text transform="rotate(45 512 512)" x="512" y="96">45</text>
+            <text transform="rotate(45 512 512)" x="512" y="36">NE</text>
+            <text transform="rotate(60 512 512)" x="512" y="96">60</text>
+            <text transform="rotate(75 512 512)" x="512" y="96">75</text>
+            <text transform="rotate(90 512 512)" font-size="36" x="512" y="48">E</text>
+            <text transform="rotate(105 512 512)" x="512" y="96">105</text>
+            <text transform="rotate(120 512 512)" x="512" y="96">120</text>
+            <text transform="rotate(135 512 512)" x="512" y="96">135</text>
+            <text transform="rotate(135 512 512)" x="512" y="36">SE</text>
+            <text transform="rotate(150 512 512)" x="512" y="96">150</text>
+            <text transform="rotate(165 512 512)" x="512" y="96">165</text>
+            <text transform="rotate(180 512 512)" font-size="36" x="512" y="48">S</text>
+            <text transform="rotate(195 512 512)" x="512" y="96">195</text>
+            <text transform="rotate(210 512 512)" x="512" y="96">210</text>
+            <text transform="rotate(225 512 512)" x="512" y="96">225</text>
+            <text transform="rotate(225 512 512)" x="512" y="36">SW</text>
+            <text transform="rotate(240 512 512)" x="512" y="96">240</text>
+            <text transform="rotate(255 512 512)" x="512" y="96">255</text>
+            <text transform="rotate(270 512 512)" font-size="36" x="512" y="48">W</text>
+            <text transform="rotate(285 512 512)" x="512" y="96">285</text>
+            <text transform="rotate(300 512 512)" x="512" y="96">300</text>
+            <text transform="rotate(315 512 512)" x="512" y="96">315</text>
+            <text transform="rotate(315 512 512)" x="512" y="36">NW</text>
+            <text transform="rotate(330 512 512)" x="512" y="96">330</text>
+            <text transform="rotate(345 512 512)" x="512" y="96">345</text>
+          </g>
+          <g id="rose">
+            <g id="rose12" stroke="#000" stroke-width="1">
+              <use href="#rose4" transform="translate(256 256) scale(.5) rotate(22.5 512 512)"/>
+              <use href="#rose4" transform="translate(256 256) scale(.5) rotate(67.5 512 512)"/>
+            </g>
+            <g id="rose8" stroke="#000" stroke-width="1">
+              <use href="#rose4" transform="translate(128 128) scale(.75) rotate(45 512 512)"/>
+            </g>
+            <g id="rose4" stroke="#000" stroke-width="1">
+              <path fill="#fff" d="m512 62v450l61.63-61.645zM450.364 450.366 62 512h450zM512 512l-61.636 61.633L512 962zm0 0 61.631 61.633L962 512z"/>
+              <path fill="#000" d="m512 62-61.638 388.37 61.638 61.63zm61.631 388.37L512 512h450zM62 512l388.37 61.637L512 512zm450 0v450l61.639-388.37z"/>
+            </g>
+          </g>
+        </svg>
+        <figcaption class="compass-readout">
+          <span class="compass-label">COMPASS</span>
+          <output id="compassHeading" aria-label="Compass heading">—°</output>
+        </figcaption>
+      </figure>
       <div class="target-ring"></div>
       <div id="bubble" class="bubble" aria-hidden="true"></div>
-      <div class="spirit spirit-horizontal" aria-hidden="true"><div class="spirit-marker"></div></div>
-      <div class="spirit spirit-vertical" aria-hidden="true"><div class="spirit-marker"></div></div>
+      <div class="spirit spirit-horizontal" aria-hidden="true">
+        <div class="ruler-scale ruler-horizontal"></div>
+        <div class="spirit-marker"></div>
+      </div>
+      <div class="spirit spirit-vertical" aria-hidden="true">
+        <div class="ruler-scale ruler-vertical"></div>
+        <div class="spirit-marker"></div>
+      </div>
     </section>
 
     <section class="readings" aria-label="Tilt readings">
@@ -441,22 +634,27 @@
       <button id="calibrateButton" class="action action-primary" type="button">⊙ Calibrate</button>
       <button id="holdButton" class="action" type="button" aria-pressed="false">Ⅱ Hold Reading</button>
       <button id="soundButton" class="action" type="button" aria-pressed="false">◖ Sound Off</button>
+      <button id="wakeLockButton" class="action" type="button" aria-label="Keep screen awake">☼ Keep Awake</button>
       <button id="resetButton" class="action action-danger" type="button">↻ Reset</button>
     </section>
     <p id="hint" class="hint" aria-live="polite">Tilt your device to measure. Drag the bubble to preview.</p>
+    <p id="wakeStatus" class="hint" role="status" aria-live="polite"></p>
   </main>
 
   <script>
     (() => {
-      const app = document.querySelector(".app");
       const display = document.getElementById("levelDisplay");
       const bubble = document.getElementById("bubble");
+      const compassRose = document.getElementById("compassRose");
+      const compassHeading = document.getElementById("compassHeading");
       const readingX = document.getElementById("readingX");
       const readingY = document.getElementById("readingY");
       const status = document.getElementById("levelStatus");
       const hint = document.getElementById("hint");
       const holdButton = document.getElementById("holdButton");
       const soundButton = document.getElementById("soundButton");
+      const wakeLockButton = document.getElementById("wakeLockButton");
+      const wakeStatus = document.getElementById("wakeStatus");
       const installButton = document.getElementById("installButton");
       const markers = {
         horizontal: document.querySelector(".spirit-horizontal .spirit-marker"),
@@ -472,14 +670,77 @@
         held: false,
         sound: false,
         pointerPreview: false,
-        mode: "dual",
         deferredInstall: null,
         audioContext: null,
-        lastBeep: 0
+        lastBeep: 0,
+        wakeLockSupported: "wakeLock" in navigator,
+        keepAwake: "wakeLock" in navigator,
+        wakeLock: null,
+        wakeLockRequesting: false
       };
 
       const rounded = value => Math.abs(value) < 0.005 ? 0 : value;
       const formatAngle = value => `${rounded(value).toFixed(2)}°`;
+
+      function buildAngleRuler(scale, vertical = false) {
+        const marks = document.createDocumentFragment();
+        for (let angle = -45; angle <= 45; angle += 1) {
+          const position = vertical ? (45 - angle) / 90 * 100 : (angle + 45) / 90 * 100;
+          const tick = document.createElement("span");
+          tick.className = `ruler-tick${angle % 5 === 0 ? " is-major" : ""}${angle === 0 ? " is-zero" : ""}`;
+          tick.style.setProperty("--position", `${position}%`);
+          marks.append(tick);
+
+          if (angle !== 0 && angle % 15 === 0) {
+            const label = document.createElement("span");
+            label.className = `ruler-label${position === 0 ? " is-start" : position === 100 ? " is-end" : ""}`;
+            label.style.setProperty("--position", `${position}%`);
+            label.textContent = `${angle > 0 ? "+" : ""}${angle.toFixed(1)}°`;
+            marks.append(label);
+          }
+        }
+        scale.append(marks);
+      }
+
+      function updateWakeLockButton() {
+        wakeLockButton.disabled = !state.wakeLockSupported;
+        wakeLockButton.setAttribute("aria-pressed", String(state.keepAwake));
+      }
+
+      async function requestWakeLock() {
+        if (!state.keepAwake || !state.wakeLockSupported || document.visibilityState !== "visible") return;
+        if ((state.wakeLock && !state.wakeLock.released) || state.wakeLockRequesting) return;
+
+        state.wakeLockRequesting = true;
+        try {
+          const lock = await navigator.wakeLock.request("screen");
+          if (!state.keepAwake || document.visibilityState !== "visible") {
+            await lock.release();
+            return;
+          }
+          state.wakeLock = lock;
+          wakeStatus.classList.remove("is-error");
+          wakeStatus.textContent = "Screen stays awake while this page is visible.";
+          lock.addEventListener("release", () => {
+            if (state.wakeLock === lock) state.wakeLock = null;
+            if (!state.keepAwake) {
+              wakeStatus.textContent = "Screen wake lock is off.";
+            } else if (document.visibilityState !== "visible") {
+              wakeStatus.textContent = "Screen wake lock resumes when you return to the app.";
+            } else {
+              wakeStatus.textContent = "Screen wake lock was released. Tap Keep Awake to retry.";
+              wakeStatus.classList.add("is-error");
+            }
+          }, { once: true });
+        } catch (error) {
+          console.error("Could not keep the screen awake:", error);
+          updateWakeLockButton();
+          wakeStatus.classList.add("is-error");
+          wakeStatus.textContent = "Could not keep the screen awake. Toggle Keep Awake off and on to retry.";
+        } finally {
+          state.wakeLockRequesting = false;
+        }
+      }
 
       function render() {
         const x = rounded(state.gamma - state.baselineGamma);
@@ -497,18 +758,9 @@
         readingX.value = formatAngle(x);
         readingY.value = formatAngle(y);
 
-        const axisX = state.mode === "vertical" || state.mode === "plumb";
-        const axisY = state.mode === "horizontal";
         const isLevel = Math.abs(x) <= 0.5 && Math.abs(y) <= 0.5;
-        if (axisX || axisY) {
-          const value = axisX ? y : x;
-          const level = Math.abs(value) <= 0.5;
-          status.textContent = level ? "✓ SURFACE IS LEVEL" : `↕ ${formatAngle(value)} TILT`;
-          status.classList.toggle("is-tilted", !level);
-        } else {
-          status.textContent = isLevel ? "✓ SURFACE IS LEVEL" : `↕ ${formatAngle(x)}  ·  ${formatAngle(y)}`;
-          status.classList.toggle("is-tilted", !isLevel);
-        }
+        status.textContent = isLevel ? "✓ SURFACE IS LEVEL" : `↕ ${formatAngle(x)}  ·  ${formatAngle(y)}`;
+        status.classList.toggle("is-tilted", !isLevel);
         status.classList.remove("is-error");
         if (state.sound && isLevel) playLevelTone();
       }
@@ -531,7 +783,25 @@
         oscillator.stop(context.currentTime + 0.23);
       }
 
+      function updateCompass(event) {
+        let heading;
+        if (typeof event.webkitCompassHeading === "number") {
+          heading = event.webkitCompassHeading;
+        } else if (typeof event.alpha === "number" && (event.absolute || event.type === "deviceorientationabsolute")) {
+          heading = 360 - event.alpha;
+        } else {
+          return;
+        }
+
+        if (!Number.isFinite(heading)) return;
+        const normalizedHeading = ((heading % 360) + 360) % 360;
+        const displayedHeading = normalizedHeading < 0.05 || normalizedHeading > 359.95 ? 360 : normalizedHeading;
+        compassRose.style.transform = `rotate(${-normalizedHeading}deg)`;
+        compassHeading.value = `${displayedHeading.toFixed(1)}°`;
+      }
+
       function onOrientation(event) {
+        updateCompass(event);
         if (typeof event.beta !== "number" || typeof event.gamma !== "number") return;
         state.hasSensor = true;
         state.pointerPreview = false;
@@ -577,20 +847,10 @@
         }
 
         window.addEventListener("deviceorientation", onOrientation);
-        hint.textContent = "Waiting for device orientation…";
+        window.addEventListener("deviceorientationabsolute", updateCompass, true);
+        hint.textContent = "Waiting for device orientation and compass heading…";
         return true;
       }
-
-      document.querySelectorAll(".mode-tab").forEach(button => {
-        button.addEventListener("click", () => {
-          state.mode = button.dataset.mode;
-          app.className = `app mode-${state.mode}`;
-          document.querySelectorAll(".mode-tab").forEach(tab => {
-            tab.setAttribute("aria-selected", String(tab === button));
-          });
-          render();
-        });
-      });
 
       document.getElementById("calibrateButton").addEventListener("click", async () => {
         if (!state.hasSensor && !state.pointerPreview) {
@@ -629,6 +889,45 @@
         render();
       });
 
+      wakeLockButton.addEventListener("click", async () => {
+        if (!state.wakeLockSupported) return;
+        state.keepAwake = !state.keepAwake;
+        updateWakeLockButton();
+
+        if (state.keepAwake) {
+          wakeStatus.classList.remove("is-error");
+          wakeStatus.textContent = "Requesting screen wake lock…";
+          await requestWakeLock();
+          if (document.visibilityState !== "visible") {
+            wakeStatus.textContent = "Screen wake lock resumes when you return to the app.";
+          }
+          return;
+        }
+
+        const lock = state.wakeLock;
+        state.wakeLock = null;
+        wakeStatus.classList.remove("is-error");
+        wakeStatus.textContent = "Screen wake lock is off.";
+        if (lock && !lock.released) {
+          try {
+            await lock.release();
+          } catch (error) {
+            console.error("Could not release screen wake lock:", error);
+            wakeStatus.classList.add("is-error");
+            wakeStatus.textContent = "Could not release screen wake lock.";
+          }
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!state.keepAwake) return;
+        if (document.visibilityState === "visible") {
+          void requestWakeLock();
+        } else {
+          wakeStatus.textContent = "Screen wake lock resumes when you return to the app.";
+        }
+      });
+
       document.getElementById("resetButton").addEventListener("click", () => {
         if (state.hasSensor) {
           state.baselineBeta = state.beta;
@@ -644,11 +943,6 @@
         state.held = false;
         holdButton.setAttribute("aria-pressed", "false");
         holdButton.textContent = "Ⅱ Hold Reading";
-        state.mode = "dual";
-        app.className = "app";
-        document.querySelectorAll(".mode-tab").forEach(tab => {
-          tab.setAttribute("aria-selected", String(tab.dataset.mode === "dual"));
-        });
         hint.textContent = state.hasSensor
           ? "Calibration reset. Place your device on any surface."
           : "Tilt your device to measure. Drag the bubble to preview.";
@@ -706,6 +1000,16 @@
             console.error("Service worker registration failed:", error);
           });
         });
+      }
+
+      buildAngleRuler(document.querySelector(".ruler-horizontal"));
+      buildAngleRuler(document.querySelector(".ruler-vertical"), true);
+      updateWakeLockButton();
+      if (state.wakeLockSupported) {
+        wakeStatus.textContent = "Requesting screen wake lock…";
+        void requestWakeLock();
+      } else {
+        wakeStatus.textContent = "Screen wake lock is not supported by this browser.";
       }
 
       render();
