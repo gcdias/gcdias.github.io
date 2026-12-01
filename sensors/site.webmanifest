@@ -1,0 +1,20 @@
+{
+  "name": "Bubble Level Tool",
+  "short_name": "Bubble Level",
+  "description": "A precise bubble level and inclinometer for your device.",
+  "id": "/sensors/level.html",
+  "start_url": "/sensors/level.html",
+  "scope": "/sensors/",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "theme_color": "#17221b",
+  "background_color": "#17221b",
+  "display": "standalone",
+  "orientation": "any"
+}

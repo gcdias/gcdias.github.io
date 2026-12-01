@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17221b">
+  <meta name="description" content="A precise, installable bubble level for your phone or tablet.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bubble Level">
+  <title>Bubble Level Tool</title>
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #d7e5d9;
+      background: #17221b;
+      font-synthesis: none;
+      --panel: #19251e;
+      --line: #24402e;
+      --muted: #64816d;
+      --green: #2bd675;
+      --green-bright: #43ef8c;
+      --red: #fb5e5e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(39, 72, 49, .24), transparent 62%),
+        #17221b;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      width: min(100%, 1120px);
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: 18px 22px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 44px;
+    }
+
+    h1 {
+      margin: 0;
+      color: #e7f0e9;
+      font-size: 17px;
+      line-height: 1.25;
+      letter-spacing: -.025em;
+    }
+
+    .subtitle {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .precision {
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      border: 1px solid #245e39;
+      border-radius: 999px;
+      background: rgba(43, 214, 117, .08);
+      color: var(--green-bright);
+      font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .02em;
+      white-space: nowrap;
+    }
+
+    .install {
+      display: none;
+      padding: 6px 10px;
+      border: 1px solid #3684d3;
+      border-radius: 999px;
+      background: #145ac0;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .install.is-visible { display: inline-flex; }
+
+    .mode-tabs {
+      display: flex;
+      align-items: stretch;
+      gap: 3px;
+      margin: 12px -8px 18px;
+      padding: 0 8px;
+      border-bottom: 1px solid #243b2c;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .mode-tabs::-webkit-scrollbar { display: none; }
+
+    .mode-tab {
+      flex: 0 0 auto;
+      min-height: 35px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: 9px 9px 0 0;
+      background: transparent;
+      color: #64816d;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-tab[aria-selected="true"] {
+      border-color: #244b32;
+      background: #1a2a20;
+      color: var(--green-bright);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--green-bright);
+      outline-offset: 3px;
+    }
+
+    .level-display {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 250px;
+      max-height: min(54vh, 500px);
+      border: 1px solid #20392a;
+      border-radius: 15px;
+      background-color: #17211b;
+      background-image:
+        linear-gradient(rgba(51, 96, 63, .13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(51, 96, 63, .13) 1px, transparent 1px);
+      background-size: 16.67% 16.67%;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .axis {
+      position: absolute;
+      z-index: 1;
+      opacity: .8;
+      border-color: rgba(43, 214, 117, .24);
+      border-style: dashed;
+    }
+
+    .axis-x {
+      top: 50%;
+      right: 0;
+      left: 0;
+      border-top-width: 1px;
+    }
+
+    .axis-y {
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      border-left-width: 1px;
+    }
+
+    .target-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(27vw, 210px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(43, 214, 117, .18);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .target-ring::before,
+    .target-ring::after {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      border: 1px solid rgba(43, 214, 117, .15);
+      border-radius: 50%;
+    }
+
+    .target-ring::after {
+      inset: -10%;
+      border-style: dashed;
+      opacity: .65;
+    }
+
+    .bubble {
+      position: absolute;
+      z-index: 2;
+      top: calc(50% + var(--bubble-y, 0px));
+      left: calc(50% + var(--bubble-x, 0px));
+      width: 40px;
+      height: 40px;
+      border: 1px solid #43ef8c;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 30%, rgba(216, 255, 227, .72) 0 13%, transparent 15%),
+        radial-gradient(circle at 50% 55%, rgba(43, 214, 117, .9), rgba(20, 130, 67, .86));
+      box-shadow: 0 0 0 5px rgba(43, 214, 117, .1), 0 0 16px rgba(43, 214, 117, .28);
+      transform: translate(-50%, -50%);
+      transition: top .12s ease-out, left .12s ease-out;
+      pointer-events: none;
+    }
+
+    .bubble.is-dragging { transition: none; }
+
+    .spirit {
+      position: absolute;
+      z-index: 2;
+      border: 3px solid #28382f;
+      border-radius: 9px;
+      background: #172b34;
+      box-shadow: inset 0 0 0 1px rgba(13, 30, 36, .9);
+    }
+
+    .spirit-horizontal {
+      right: 15%;
+      bottom: 8%;
+      left: 15%;
+      height: 28px;
+    }
+
+    .spirit-vertical {
+      top: 23%;
+      right: 6%;
+      bottom: 23%;
+      width: 28px;
+    }
+
+    .spirit-marker {
+      position: absolute;
+      top: 50%;
+      left: calc(50% + var(--marker-x, 0px));
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #27c96e;
+      transform: translate(-50%, -50%);
+      transition: left .12s ease-out, top .12s ease-out;
+    }
+
+    .spirit-vertical .spirit-marker {
+      top: calc(50% + var(--marker-y, 0px));
+      left: 50%;
+    }
+
+    .readings {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 16px 0 12px;
+    }
+
+    .reading {
+      min-width: 108px;
+      padding: 8px 14px;
+      border: 1px solid #24452f;
+      border-radius: 11px;
+      background: rgba(24, 39, 29, .75);
+      text-align: center;
+    }
+
+    .reading-label {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .reading-value {
+      display: block;
+      color: var(--green-bright);
+      font: 700 21px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .level-status {
+      align-self: center;
+      min-height: 38px;
+      padding: 9px 20px;
+      border: 1px solid #28603b;
+      border-radius: 999px;
+      background: rgba(43, 214, 117, .1);
+      color: var(--green-bright);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-align: center;
+    }
+
+    .level-status.is-tilted {
+      border-color: #765a2c;
+      background: rgba(232, 165, 49, .09);
+      color: #f0bd5a;
+    }
+
+    .level-status.is-error {
+      border-color: #704333;
+      background: rgba(251, 94, 94, .08);
+      color: #ff9a79;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+      padding: 14px 12px 0;
+      background: rgba(18, 30, 22, .58);
+    }
+
+    .action {
+      min-height: 42px;
+      padding: 0 16px;
+      border: 1px solid #284733;
+      border-radius: 11px;
+      background: transparent;
+      color: #afc8b5;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-primary {
+      border-color: #24c769;
+      background: #24c769;
+      color: #092414;
+    }
+
+    .action-danger { border-color: #773a33; color: #ff7770; }
+
+    .action[aria-pressed="true"] {
+      border-color: #287346;
+      color: var(--green-bright);
+    }
+
+    .hint {
+      min-height: 18px;
+      margin: 8px 0 0;
+      color: #779181;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .mode-horizontal .spirit-vertical,
+    .mode-horizontal .reading-y { display: none; }
+
+    .mode-vertical .spirit-horizontal,
+    .mode-vertical .reading-x { display: none; }
+
+    @media (max-width: 600px) {
+      .app { padding: 14px 13px max(16px, env(safe-area-inset-bottom)); }
+      .topbar { align-items: flex-start; }
+      .precision { padding: 6px 8px; font-size: 10px; }
+      .mode-tabs { margin-top: 10px; margin-bottom: 12px; }
+      .mode-tab { padding: 0 10px; font-size: 11px; }
+      .level-display { min-height: 270px; max-height: 45vh; }
+      .target-ring { width: min(44vw, 190px); }
+      .spirit-horizontal { right: 10%; left: 10%; bottom: 7%; }
+      .spirit-vertical { right: 5%; top: 21%; bottom: 21%; }
+      .actions { padding-right: 0; padding-left: 0; gap: 7px; }
+      .action { padding: 0 11px; font-size: 11px; }
+      .hint { margin-top: 9px; }
+    }
+
+    @media (max-height: 620px) and (min-width: 601px) {
+      .app { padding-top: 12px; padding-bottom: 12px; }
+      .mode-tabs { margin-top: 8px; margin-bottom: 10px; }
+      .level-display { min-height: 205px; }
+      .readings { margin-top: 10px; margin-bottom: 8px; }
+      .actions { padding-top: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>Bubble Level Tool</h1>
+        <p class="subtitle">Place your device on any surface — bubble centres when level</p>
+      </div>
+      <div class="precision" aria-label="Precision plus or minus 0.5 degrees">⊕ ±0.5° PRECISION</div>
+      <button id="installButton" class="install" type="button">＋ Install app</button>
+    </header>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Level mode">
+      <button class="mode-tab" type="button" role="tab" data-mode="dual" aria-selected="true">⊕ Dual-Axis</button>
+      <button class="mode-tab" type="button" role="tab" data-mode="horizontal" aria-selected="false">━ Horizontal</button>
+      <button class="mode-tab" type="button" role="tab" data-mode="vertical" aria-selected="false">┃ Vertical</button>
+      <button class="mode-tab" type="button" role="tab" data-mode="plumb" aria-selected="false">▼ Plumb Line</button>
+      <button class="mode-tab" type="button" role="tab" data-mode="inclinometer" aria-selected="false">◢ Inclinometer</button>
+    </nav>
+
+    <section id="levelDisplay" class="level-display" aria-label="Bubble level display. Drag to preview a tilt.">
+      <div class="axis axis-x"></div>
+      <div class="axis axis-y"></div>
+      <div class="target-ring"></div>
+      <div id="bubble" class="bubble" aria-hidden="true"></div>
+      <div class="spirit spirit-horizontal" aria-hidden="true"><div class="spirit-marker"></div></div>
+      <div class="spirit spirit-vertical" aria-hidden="true"><div class="spirit-marker"></div></div>
+    </section>
+
+    <section class="readings" aria-label="Tilt readings">
+      <div class="reading reading-x">
+        <span class="reading-label">HORIZONTAL (X)</span>
+        <output id="readingX" class="reading-value" aria-label="Horizontal angle">0.00°</output>
+      </div>
+      <div class="reading reading-y">
+        <span class="reading-label">VERTICAL (Y)</span>
+        <output id="readingY" class="reading-value" aria-label="Vertical angle">0.00°</output>
+      </div>
+    </section>
+
+    <div id="levelStatus" class="level-status" role="status" aria-live="polite">✓ SURFACE IS LEVEL</div>
+
+    <section class="actions" aria-label="Level controls">
+      <button id="calibrateButton" class="action action-primary" type="button">⊙ Calibrate</button>
+      <button id="holdButton" class="action" type="button" aria-pressed="false">Ⅱ Hold Reading</button>
+      <button id="soundButton" class="action" type="button" aria-pressed="false">◖ Sound Off</button>
+      <button id="resetButton" class="action action-danger" type="button">↻ Reset</button>
+    </section>
+    <p id="hint" class="hint" aria-live="polite">Tilt your device to measure. Drag the bubble to preview.</p>
+  </main>
+
+  <script>
+    (() => {
+      const app = document.querySelector(".app");
+      const display = document.getElementById("levelDisplay");
+      const bubble = document.getElementById("bubble");
+      const readingX = document.getElementById("readingX");
+      const readingY = document.getElementById("readingY");
+      const status = document.getElementById("levelStatus");
+      const hint = document.getElementById("hint");
+      const holdButton = document.getElementById("holdButton");
+      const soundButton = document.getElementById("soundButton");
+      const installButton = document.getElementById("installButton");
+      const markers = {
+        horizontal: document.querySelector(".spirit-horizontal .spirit-marker"),
+        vertical: document.querySelector(".spirit-vertical .spirit-marker")
+      };
+      const state = {
+        beta: 0,
+        gamma: 0,
+        baselineBeta: 0,
+        baselineGamma: 0,
+        calibrating: false,
+        hasSensor: false,
+        held: false,
+        sound: false,
+        pointerPreview: false,
+        mode: "dual",
+        deferredInstall: null,
+        audioContext: null,
+        lastBeep: 0
+      };
+
+      const rounded = value => Math.abs(value) < 0.005 ? 0 : value;
+      const formatAngle = value => `${rounded(value).toFixed(2)}°`;
+
+      function render() {
+        const x = rounded(state.gamma - state.baselineGamma);
+        const y = rounded(state.beta - state.baselineBeta);
+        const displayWidth = display.clientWidth;
+        const displayHeight = display.clientHeight;
+        const travelX = Math.max(0, Math.min(displayWidth * 0.2, 145));
+        const travelY = Math.max(0, Math.min(displayHeight * 0.28, 125));
+        const xOffset = Math.max(-travelX, Math.min(travelX, x / 45 * travelX));
+        const yOffset = Math.max(-travelY, Math.min(travelY, y / 45 * travelY));
+        display.style.setProperty("--bubble-x", `${xOffset}px`);
+        display.style.setProperty("--bubble-y", `${-yOffset}px`);
+        display.style.setProperty("--marker-x", `${Math.max(-travelX, Math.min(travelX, x / 45 * travelX))}px`);
+        display.style.setProperty("--marker-y", `${Math.max(-travelY * .48, Math.min(travelY * .48, -y / 45 * travelY * .48))}px`);
+        readingX.value = formatAngle(x);
+        readingY.value = formatAngle(y);
+
+        const axisX = state.mode === "vertical" || state.mode === "plumb";
+        const axisY = state.mode === "horizontal";
+        const isLevel = Math.abs(x) <= 0.5 && Math.abs(y) <= 0.5;
+        if (axisX || axisY) {
+          const value = axisX ? y : x;
+          const level = Math.abs(value) <= 0.5;
+          status.textContent = level ? "✓ SURFACE IS LEVEL" : `↕ ${formatAngle(value)} TILT`;
+          status.classList.toggle("is-tilted", !level);
+        } else {
+          status.textContent = isLevel ? "✓ SURFACE IS LEVEL" : `↕ ${formatAngle(x)}  ·  ${formatAngle(y)}`;
+          status.classList.toggle("is-tilted", !isLevel);
+        }
+        status.classList.remove("is-error");
+        if (state.sound && isLevel) playLevelTone();
+      }
+
+      function playLevelTone() {
+        const now = performance.now();
+        if (now - state.lastBeep < 1800) return;
+        state.lastBeep = now;
+        const context = state.audioContext || new AudioContext();
+        state.audioContext = context;
+        if (context.state === "suspended") context.resume();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.22);
+        oscillator.connect(gain).connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + 0.23);
+      }
+
+      function onOrientation(event) {
+        if (typeof event.beta !== "number" || typeof event.gamma !== "number") return;
+        state.hasSensor = true;
+        state.pointerPreview = false;
+        if (!state.held) {
+          state.beta = Math.max(-90, Math.min(90, event.beta));
+          state.gamma = Math.max(-90, Math.min(90, event.gamma));
+          if (state.calibrating) {
+            state.baselineBeta = state.beta;
+            state.baselineGamma = state.gamma;
+            state.calibrating = false;
+          }
+          render();
+        }
+        hint.textContent = state.held
+          ? "Reading held. Tap Hold Reading again to resume."
+          : "Device orientation active. Place your device on the surface.";
+      }
+
+      async function enableOrientation() {
+        if (typeof DeviceOrientationEvent === "undefined") {
+          hint.textContent = "Orientation sensors are not available. Drag the bubble to preview.";
+          status.textContent = "SENSOR NOT AVAILABLE";
+          status.classList.add("is-error");
+          return false;
+        }
+
+        if (typeof DeviceOrientationEvent.requestPermission === "function") {
+          try {
+            const permission = await DeviceOrientationEvent.requestPermission();
+            if (permission !== "granted") {
+              hint.textContent = "Motion access was not granted. Allow it in your browser settings to measure.";
+              status.textContent = "MOTION PERMISSION NEEDED";
+              status.classList.add("is-error");
+              return false;
+            }
+          } catch (error) {
+            console.error("Could not request motion permission:", error);
+            hint.textContent = "Could not access motion sensors. Check your browser permissions.";
+            status.textContent = "SENSOR ACCESS FAILED";
+            status.classList.add("is-error");
+            return false;
+          }
+        }
+
+        window.addEventListener("deviceorientation", onOrientation);
+        hint.textContent = "Waiting for device orientation…";
+        return true;
+      }
+
+      document.querySelectorAll(".mode-tab").forEach(button => {
+        button.addEventListener("click", () => {
+          state.mode = button.dataset.mode;
+          app.className = `app mode-${state.mode}`;
+          document.querySelectorAll(".mode-tab").forEach(tab => {
+            tab.setAttribute("aria-selected", String(tab === button));
+          });
+          render();
+        });
+      });
+
+      document.getElementById("calibrateButton").addEventListener("click", async () => {
+        if (!state.hasSensor && !state.pointerPreview) {
+          const enabled = await enableOrientation();
+          if (!enabled) return;
+        }
+        if (state.hasSensor || state.pointerPreview) {
+          state.baselineBeta = state.beta;
+          state.baselineGamma = state.gamma;
+        } else {
+          state.calibrating = true;
+        }
+        state.pointerPreview = false;
+        hint.textContent = state.hasSensor
+          ? "Calibrated. Keep the device still on a known level surface."
+          : "Waiting for a sensor reading to calibrate…";
+        render();
+      });
+
+      holdButton.addEventListener("click", () => {
+        state.held = !state.held;
+        holdButton.setAttribute("aria-pressed", String(state.held));
+        holdButton.textContent = state.held ? "▶ Resume Reading" : "Ⅱ Hold Reading";
+        hint.textContent = state.held ? "Reading held. Tap Resume Reading to continue." : "Live readings resumed.";
+      });
+
+      soundButton.addEventListener("click", () => {
+        state.sound = !state.sound;
+        soundButton.setAttribute("aria-pressed", String(state.sound));
+        soundButton.textContent = state.sound ? "◖ Sound On" : "◖ Sound Off";
+        if (state.sound && typeof AudioContext !== "undefined") {
+          state.audioContext = state.audioContext || new AudioContext();
+          if (state.audioContext.state === "suspended") state.audioContext.resume();
+        }
+        hint.textContent = state.sound ? "Sound alert enabled when the surface is level." : "Sound alert disabled.";
+        render();
+      });
+
+      document.getElementById("resetButton").addEventListener("click", () => {
+        if (state.hasSensor) {
+          state.baselineBeta = state.beta;
+          state.baselineGamma = state.gamma;
+        } else {
+          state.beta = 0;
+          state.gamma = 0;
+          state.baselineBeta = 0;
+          state.baselineGamma = 0;
+        }
+        state.calibrating = false;
+        state.pointerPreview = false;
+        state.held = false;
+        holdButton.setAttribute("aria-pressed", "false");
+        holdButton.textContent = "Ⅱ Hold Reading";
+        state.mode = "dual";
+        app.className = "app";
+        document.querySelectorAll(".mode-tab").forEach(tab => {
+          tab.setAttribute("aria-selected", String(tab.dataset.mode === "dual"));
+        });
+        hint.textContent = state.hasSensor
+          ? "Calibration reset. Place your device on any surface."
+          : "Tilt your device to measure. Drag the bubble to preview.";
+        render();
+      });
+
+      display.addEventListener("pointerdown", event => {
+        if (state.held) return;
+        state.pointerPreview = true;
+        state.hasSensor = false;
+        bubble.classList.add("is-dragging");
+        display.setPointerCapture(event.pointerId);
+        updateFromPointer(event);
+      });
+
+      display.addEventListener("pointermove", event => {
+        if (!state.held && state.pointerPreview && display.hasPointerCapture(event.pointerId)) updateFromPointer(event);
+      });
+
+      function updateFromPointer(event) {
+        const rect = display.getBoundingClientRect();
+        const x = Math.max(-45, Math.min(45, ((event.clientX - rect.left) / rect.width - 0.5) * 90));
+        const y = Math.max(-45, Math.min(45, (0.5 - (event.clientY - rect.top) / rect.height) * 90));
+        state.gamma = x + state.baselineGamma;
+        state.beta = y + state.baselineBeta;
+        render();
+        hint.textContent = "Previewing tilt. Calibrate to use your device sensors.";
+      }
+
+      display.addEventListener("pointerup", () => bubble.classList.remove("is-dragging"));
+      display.addEventListener("pointercancel", () => bubble.classList.remove("is-dragging"));
+
+      window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        state.deferredInstall = event;
+        installButton.classList.add("is-visible");
+      });
+
+      installButton.addEventListener("click", async () => {
+        if (!state.deferredInstall) return;
+        state.deferredInstall.prompt();
+        await state.deferredInstall.userChoice;
+        state.deferredInstall = null;
+        installButton.classList.remove("is-visible");
+      });
+
+      window.addEventListener("appinstalled", () => {
+        installButton.classList.remove("is-visible");
+        hint.textContent = "Bubble Level is installed and ready to use offline.";
+      });
+
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("serviceWorker.js").catch(error => {
+            console.error("Service worker registration failed:", error);
+          });
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
