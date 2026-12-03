@@ -37,7 +37,7 @@
             <use href="#gdeg1" transform="rotate(60 512 512)"/>
             <use href="#gdeg1" transform="rotate(70 512 512)"/>
             <use href="#gdeg1" transform="rotate(80 512 512)"/>
-            <g fill="none" stroke="#000">
+            <g fill="none" stroke="#000" opacity="0.2">
               <circle cx="512" cy="512" r="184.7" stroke-width="1.847"/>
               <circle cx="512" cy="512" r="200" stroke-width="6"/>
               <circle cx="512" cy="512" r="235" stroke-width="8"/>
@@ -84,8 +84,8 @@
               <use href="#rose4" transform="translate(128 128) scale(.75) rotate(45 512 512)"/>
             </g>
             <g id="rose4" stroke="#000" stroke-width="1">
-              <path fill="#fff" d="m512 62v450l61.63-61.645zM450.364 450.366 62 512h450zM512 512l-61.636 61.633L512 962zm0 0 61.631 61.633L962 512z"/>
-              <path fill="#000" d="m512 62-61.638 388.37 61.638 61.63zm61.631 388.37L512 512h450zM62 512l388.37 61.637L512 512zm450 0v450l61.639-388.37z"/>
+              <path fill="#fff" opacity="0.3" d="m512 62v450l61.63-61.645zM450.364 450.366 62 512h450zM512 512l-61.636 61.633L512 962zm0 0 61.631 61.633L962 512z"/>
+              <path fill="#000" opacity="0.5" d="m512 62-61.638 388.37 61.638 61.63zm61.631 388.37L512 512h450zM62 512l388.37 61.637L512 512zm450 0v450l61.639-388.37z"/>
             </g>
           </g>
         </svg>
