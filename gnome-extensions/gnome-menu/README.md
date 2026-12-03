@@ -47,9 +47,10 @@ Supported item types:
 - `app`: launches `command` (or `link` for compatibility) as a program and
   arguments, without invoking a shell.
 - `built_in`: calls a supported extension action named by `link`:
-  `showAbout`, `showAppGrid`, `openRecentItems`, `systemSuspend`,
-  `minimizeWindows`, or `closeWindows`. The window actions apply to application
-  windows (including dialogs) on all workspaces.
+  `showAbout`, `showAppGrid`, `openRecentItems`, `openPreferences`,
+  `systemSuspend`, `minimizeWindows`, or `closeWindows`. `openprefs` is also
+  accepted as a compatibility alias for `openPreferences`. The window actions
+  apply to application windows (including dialogs) on all workspaces.
 - `recents`: opens the recent-items location.
 - `uri`: opens `link` in Nautilus. Links beginning with `~/` are resolved
   relative to the user's home directory.

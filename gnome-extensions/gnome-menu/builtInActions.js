@@ -23,6 +23,7 @@ export function getBuiltInActions(extension) {
   return new Map([
     ['openRecentItems', () => openRecentItems()],
     ['openPreferences', () => openPrefs(extension)],
+    ['openprefs', () => openPrefs(extension)],
     ['reloadExtension', () => reloadExtension(extension)],
     ['showAbout', () => showAbout()],
     ['showAppGrid', () => showAppGrid()],
@@ -38,7 +39,7 @@ export function openRecentItems() {
 }
 
 export function openPrefs(extension) {
-  Main.extensionManager.openPrefs(extension.uuid);
+  extension.openPreferences();
 }
 
 export function reloadExtension(extension) {
