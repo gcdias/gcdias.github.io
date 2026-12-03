@@ -44,7 +44,7 @@
             "type": "app",
             "link": "extension-manager"
         },
-        "openPreferences": {
+        "openprefs": {
             "label": "Preferences",
             "icon": "preferences-system-symbolic",
             "type": "built_in",
