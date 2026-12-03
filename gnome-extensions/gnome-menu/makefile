@@ -15,6 +15,7 @@ install:
 
 zip:
 	zip -r -FS $(EXTNAME)-latest.zip $(FILES) schemas
+	mv $(EXTNAME)-latest.zip ..
 
 uninstall:
 	rm -rf $(INSTALL_PATH)
