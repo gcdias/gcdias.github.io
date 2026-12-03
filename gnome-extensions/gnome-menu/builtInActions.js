@@ -22,6 +22,7 @@ const APPLICATION_WINDOW_TYPES = new Set([
 export function getBuiltInActions(extension) {
   return new Map([
     ['openRecentItems', () => openRecentItems()],
+    ['openPreferences', () => openPrefs(extension)],
     ['reloadExtension', () => reloadExtension(extension)],
     ['showAbout', () => showAbout()],
     ['showAppGrid', () => showAppGrid()],
@@ -31,8 +32,13 @@ export function getBuiltInActions(extension) {
   ]);
 }
 
+
 export function openRecentItems() {
   Gio.AppInfo.launch_default_for_uri('recent:///', null);
+}
+
+export function openPrefs(extension) {
+  Main.extensionManager.openPrefs(extension.uuid);
 }
 
 export function reloadExtension(extension) {

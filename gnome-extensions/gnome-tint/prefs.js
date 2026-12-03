@@ -123,66 +123,6 @@ export class UI {
 
 export default class GnomeTintPreferences extends ExtensionPreferences {
     
-    /*
-    _addSwitch(group, settings, key, title, subtitle){
-        const switchRow = new Adw.SwitchRow({
-            title: _(title),
-            subtitle: _(subtitle),
-        });
-        group.add(switchRow);
-        settings.bind(key, switchRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        return switchRow;
-    }
-
-    _addSpinRow(group, settings, key, title, subtitle, min, max, step, page){
-        const spinRow = new Adw.SpinRow({
-            title: _(title),
-            subtitle: _(subtitle),
-            adjustment: new Gtk.Adjustment({
-                lower: min,
-                upper: max,
-                step_increment: step,
-                page_increment: page,
-            }),
-            climb_rate: 1,
-            digits: 0,
-            numeric: true,
-        });
-        group.add(spinRow);
-        settings.bind(key, spinRow, 'value', Gio.SettingsBindFlags.DEFAULT);
-        return spinRow;
-    }
-
-    _addComboBox(group, settings, key, title, subtitle, kv, callback) {
-        const values = Object.values(kv);
-        const row = new Adw.ComboRow({
-            title: _(title),
-            subtitle: _(subtitle),
-            model: Gtk.StringList.new(Object.keys(kv)),
-        });
-        group.add(row);
-
-        const updateSelection = () => {
-            const index = values.indexOf(settings.get_string(key));
-            if (row.selected !== index && index >= 0)
-                row.selected = index;
-        };
-
-        updateSelection();
-
-        row.connect('notify::selected', () => {
-            if (row.selected < values.length){
-                settings.set_string(key, values[row.selected]);
-                if (callback)
-                    callback(key, row.selected, values[row.selected]);
-            }
-        });
-
-        settings.connect(`changed::${key}`, updateSelection);
-        return row;
-    }
-    */
-
     _loadAuthConfig(){
         let auth_config = utils.loadText(this._cacheDir,'user.cfg');
         if (auth_config && (auth_config = JSON.parse(auth_config)) && (auth_config.auth)){

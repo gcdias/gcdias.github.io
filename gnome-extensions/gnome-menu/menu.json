@@ -42,7 +42,13 @@
             "label": "Extensions",
             "icon": "org.gnome.Extensions-symbolic",
             "type": "app",
-            "link": "extension-manager",
+            "link": "extension-manager"
+        },
+        "openPreferences": {
+            "label": "Preferences",
+            "icon": "preferences-system-symbolic",
+            "type": "built_in",
+            "link": "openPreferences",
             "break": true
         },
         "suspend": {
