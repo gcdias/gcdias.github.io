@@ -1,7 +1,7 @@
 {
     "&Ubuntu": {
         "about": {
-            "label": "About this system",
+            "label": "About this device",
             "icon": "help-about-symbolic",
             "type": "app",
             "link": "gnome-control-center system about",
