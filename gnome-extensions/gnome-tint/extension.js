@@ -183,7 +183,7 @@ const IGnome = {
 const wallpaper = {
 
     settings: new Gio.Settings({schema_id: 'org.gnome.desktop.background'}),
-    loginScr: new Gio.Settings({schema_id: 'com.ubuntu.login-screen'}),
+    //loginScr: new Gio.Settings({schema_id: 'com.ubuntu.login-screen'}),
     prefersDark: true,
     wpUriKey: 'picture-uri-dark',
     loginKey: 'background-picture-uri',
@@ -220,7 +220,7 @@ const wallpaper = {
     setBackground: function(filePath){
         const uri = Gio.File.new_for_path(filePath).get_uri();
         wallpaper.settings.set_string(wallpaper.wpUriKey, uri);
-        wallpaper.loginScr.set_string(wallpaper.loginKey, uri);
+        //wallpaper.loginScr.set_string(wallpaper.loginKey, uri);
     },
 
     getPath: function() {
