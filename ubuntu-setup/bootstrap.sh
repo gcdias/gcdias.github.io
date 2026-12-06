@@ -31,6 +31,6 @@ curl -s "${baseUrl}/sw/scripts/msedge.sh" | bash
 instExt "gnome-menu"
 instExt "gnome-tint"
 
-sudo apt install ${apps[@]} ${media[@]}
+sudo apt install ${apps[@]} ${media[@]} ${fonts[@]}
 
 isSurface && curl -s "${baseUrl}/sw/scripts/surface-linux.sh" | bash
