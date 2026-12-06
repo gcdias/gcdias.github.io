@@ -51,6 +51,80 @@ function getUserImageFiles(folderPath) {
     return files.sort();
 }
 
+function blurPixbuf(pixbuf, radius) {
+    const width = pixbuf.get_width();
+    const height = pixbuf.get_height();
+    const channels = pixbuf.get_n_channels();
+    const rowstride = pixbuf.get_rowstride();
+    const source = pixbuf.get_pixels();
+    const rgb = new Uint8Array(width * height * 3);
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const sourceIndex = y * rowstride + x * channels;
+            const targetIndex = (y * width + x) * 3;
+            rgb[targetIndex] = source[sourceIndex];
+            rgb[targetIndex + 1] = source[sourceIndex + 1];
+            rgb[targetIndex + 2] = source[sourceIndex + 2];
+        }
+    }
+
+    const blurRadius = Math.min(
+        Math.max(0, Math.round(radius)),
+        Math.max(width, height),
+    );
+    const kernelSize = blurRadius * 2 + 1;
+    const horizontal = new Uint8Array(rgb.length);
+    const blurred = new Uint8Array(rgb.length);
+
+    for (let y = 0; y < height; y++) {
+        for (let channel = 0; channel < 3; channel++) {
+            let sum = 0;
+            for (let offset = -blurRadius; offset <= blurRadius; offset++) {
+                const x = Math.max(0, Math.min(width - 1, offset));
+                sum += rgb[(y * width + x) * 3 + channel];
+            }
+
+            for (let x = 0; x < width; x++) {
+                horizontal[(y * width + x) * 3 + channel] = Math.round(sum / kernelSize);
+                const leavingX = Math.max(0, x - blurRadius);
+                const enteringX = Math.min(width - 1, x + blurRadius + 1);
+                sum += rgb[(y * width + enteringX) * 3 + channel]
+                    - rgb[(y * width + leavingX) * 3 + channel];
+            }
+        }
+    }
+
+    for (let x = 0; x < width; x++) {
+        for (let channel = 0; channel < 3; channel++) {
+            let sum = 0;
+            for (let offset = -blurRadius; offset <= blurRadius; offset++) {
+                const y = Math.max(0, Math.min(height - 1, offset));
+                sum += horizontal[(y * width + x) * 3 + channel];
+            }
+
+            for (let y = 0; y < height; y++) {
+                blurred[(y * width + x) * 3 + channel] = Math.round(sum / kernelSize);
+                const leavingY = Math.max(0, y - blurRadius);
+                const enteringY = Math.min(height - 1, y + blurRadius + 1);
+                sum += horizontal[(enteringY * width + x) * 3 + channel]
+                    - horizontal[(leavingY * width + x) * 3 + channel];
+            }
+        }
+    }
+
+    const bytes = GLib.Bytes.new(blurred);
+    return GdkPixbuf.Pixbuf.new_from_bytes(
+        bytes,
+        GdkPixbuf.Colorspace.RGB,
+        false,
+        8,
+        width,
+        height,
+        width * 3,
+    );
+}
+
 const IGnome = {
     
     settings: new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}),
@@ -254,6 +328,34 @@ const wallpaper = {
         return {r, g, b};
     },
 
+    createOverviewImage: function(inputUri, outputPath, intensity, resize = 1) {
+        log.s(`wallpaper.createOverviewImage(inputUri:${inputUri}, outputPath:${outputPath}, intensity:${intensity})`);
+        if (intensity === 0)
+            return inputUri;
+
+        try {
+            const inputPath = Gio.File.new_for_uri(inputUri).get_path();
+            if (!inputPath)
+                throw new Error(`Wallpaper URI is not a local file: ${inputUri}`);
+
+            const pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                inputPath,
+                Math.max(1, Math.round(wallpaper.width / resize)),
+                Math.max(1, Math.round(wallpaper.height / resize)),
+                true,
+            );
+            const image = intensity === 5
+                ? pixbuf.scale_simple(1, 1, GdkPixbuf.InterpType.HYPER)
+                : blurPixbuf(pixbuf, 10 * intensity);
+            image.savev(outputPath, 'png', [], []);
+            log.r(`Overview image saved to ${outputPath}`);
+            return Gio.File.new_for_path(outputPath).get_uri();
+        } catch (error) {
+            log.e(`Failed to create overview image: ${error.message}`);
+            log.r(`Returning original image URI: ${inputUri}`);
+            return inputUri;
+        }
+    }
 }
 
 
@@ -439,6 +541,7 @@ export default class GnomeTint extends Extension {
                     this._loadWp();
             })],
             [this._settings, this._settings.connect('changed::wp-index',         () => this._loadWp())],
+            [this._settings, this._settings.connect('changed::show-in-overview',  () => this._update())],
             [this._settings, this._settings.connect('changed::icon-theme-src',   () => this._update())],
             [this._settings, this._settings.connect('changed::gtk-theme-src',    () => this._update())],
             [this._settings, this._settings.connect('changed::accent-color-src', () => this._update())],
@@ -529,8 +632,17 @@ export default class GnomeTint extends Extension {
         }
 
         let stylesheet = this._replace(utils.loadText(this.path,'res/stylesheet'), styleSheetPalette);
-        if (this._settings.get_boolean('show-in-overview'))
-            stylesheet += "\n" + utils.loadText(this.path,'res/overview').replaceAll('@wpuri', wallpaper.getBackgroundUri());
+        const blur = this._settings.get_int('show-in-overview');
+        if (blur < 6){
+            const overview = GLib.build_filenamev([this._cacheDir, 'overview.png']);
+            const imageUri = wallpaper.createOverviewImage(
+                wallpaper.getBackgroundUri(),
+                overview,
+                blur,
+            );
+            stylesheet += "\n" + utils.loadText(this.path,'res/overview').replaceAll('@wpuri', imageUri);
+        }
+
         this._unloadStylesheet();
         this._loadStylesheet(stylesheet);
 

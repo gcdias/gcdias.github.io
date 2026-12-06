@@ -214,10 +214,14 @@ export default class GnomeTintPreferences extends ExtensionPreferences {
             'Show a Bing icon in the top bar to open preferences.'
         );
 
-        UI.addSwitch(this._wpGroup, this._settings,
+        UI.addSpinRow(this._wpGroup, this._settings,
             'show-in-overview',
-            'Show in overview',
-            'Show wallpaper in overview.'
+            'Overview background effect',
+            'Set wallpaper blur from 0 (none) to 6 (solid color).',
+            0,
+            6,
+            1,
+            1
         );
 
 
