@@ -1,5 +1,3 @@
 #overviewGroup {
-  background-image: url(@wpuri);
-  background-repeat: no-repeat;
-  background-size: cover;
+  background-color: @hex;
 }

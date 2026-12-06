@@ -13,6 +13,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { Logger as log } from './utils/logger.js';
 import { Utils as utils } from './utils/utils.js';
+import { OverviewBlur } from './utils/overviewBlur.js';
 
 import { Bing } from './wp/bing.js';
 import { Picsum } from './wp/picsum.js';
@@ -51,80 +52,6 @@ function getUserImageFiles(folderPath) {
     return files.sort();
 }
 
-function blurPixbuf(pixbuf, radius) {
-    const width = pixbuf.get_width();
-    const height = pixbuf.get_height();
-    const channels = pixbuf.get_n_channels();
-    const rowstride = pixbuf.get_rowstride();
-    const source = pixbuf.get_pixels();
-    const rgb = new Uint8Array(width * height * 3);
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const sourceIndex = y * rowstride + x * channels;
-            const targetIndex = (y * width + x) * 3;
-            rgb[targetIndex] = source[sourceIndex];
-            rgb[targetIndex + 1] = source[sourceIndex + 1];
-            rgb[targetIndex + 2] = source[sourceIndex + 2];
-        }
-    }
-
-    const blurRadius = Math.min(
-        Math.max(0, Math.round(radius)),
-        Math.max(width, height),
-    );
-    const kernelSize = blurRadius * 2 + 1;
-    const horizontal = new Uint8Array(rgb.length);
-    const blurred = new Uint8Array(rgb.length);
-
-    for (let y = 0; y < height; y++) {
-        for (let channel = 0; channel < 3; channel++) {
-            let sum = 0;
-            for (let offset = -blurRadius; offset <= blurRadius; offset++) {
-                const x = Math.max(0, Math.min(width - 1, offset));
-                sum += rgb[(y * width + x) * 3 + channel];
-            }
-
-            for (let x = 0; x < width; x++) {
-                horizontal[(y * width + x) * 3 + channel] = Math.round(sum / kernelSize);
-                const leavingX = Math.max(0, x - blurRadius);
-                const enteringX = Math.min(width - 1, x + blurRadius + 1);
-                sum += rgb[(y * width + enteringX) * 3 + channel]
-                    - rgb[(y * width + leavingX) * 3 + channel];
-            }
-        }
-    }
-
-    for (let x = 0; x < width; x++) {
-        for (let channel = 0; channel < 3; channel++) {
-            let sum = 0;
-            for (let offset = -blurRadius; offset <= blurRadius; offset++) {
-                const y = Math.max(0, Math.min(height - 1, offset));
-                sum += horizontal[(y * width + x) * 3 + channel];
-            }
-
-            for (let y = 0; y < height; y++) {
-                blurred[(y * width + x) * 3 + channel] = Math.round(sum / kernelSize);
-                const leavingY = Math.max(0, y - blurRadius);
-                const enteringY = Math.min(height - 1, y + blurRadius + 1);
-                sum += horizontal[(enteringY * width + x) * 3 + channel]
-                    - horizontal[(leavingY * width + x) * 3 + channel];
-            }
-        }
-    }
-
-    const bytes = GLib.Bytes.new(blurred);
-    return GdkPixbuf.Pixbuf.new_from_bytes(
-        bytes,
-        GdkPixbuf.Colorspace.RGB,
-        false,
-        8,
-        width,
-        height,
-        width * 3,
-    );
-}
-
 const IGnome = {
     
     settings: new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}),
@@ -140,25 +67,7 @@ const IGnome = {
         'Yaru-magenta': 'pink'
     },
 
-    PTYXIS: [
-        'Omni',
-        'Birds Of Paradise',
-        'Elic',
-        'Pali',
-        'Dracula',
-        'Catppuccin Mocha',
-        'Gogh',
-        'Elemental'
-    ],
-
     CIDX: [ 0, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 7 ],
-
-    connect: function(fn){
-        return [IGnome.settings, IGnome.settings.connect('changed::color-scheme', () => {
-            IGnome.prefersDark = IGnome.settings.get_string('color-scheme') === 'prefer-dark';
-            fn();
-        })];
-    },
 
     isDarkMode: function() {
         log.s('gnome.isDarkMode()');
@@ -221,13 +130,6 @@ const IGnome = {
         IGnome.setPtyxisPal('Gnome-Tint');
     },
 
-    getDefaultSettings: function(){
-        return {
-            'icon-theme':   IGnome.settings.get_string('icon-theme'),
-            'gtk-theme':    IGnome.settings.get_string('gtk-theme'),
-            'accent-color': IGnome.settings.get_string('accent-color'),
-        };
-    },
     getColor: function(hue){
         log.s(`gnome.getColor(hue:${hue})`);
         const len = IGnome.CIDX.length;
@@ -257,10 +159,7 @@ const IGnome = {
 const wallpaper = {
 
     settings: new Gio.Settings({schema_id: 'org.gnome.desktop.background'}),
-    //loginScr: new Gio.Settings({schema_id: 'com.ubuntu.login-screen'}),
-    prefersDark: true,
     wpUriKey: 'picture-uri-dark',
-    loginKey: 'background-picture-uri',
     width: 1920,
     height: 1080,
     
@@ -282,7 +181,6 @@ const wallpaper = {
     },
 
     setPrefersDark: function(prefersDark){
-        wallpaper.prefersDark = prefersDark;
         // GNOME 42+ has separate keys for light and dark mode
         wallpaper.wpUriKey = prefersDark ? 'picture-uri-dark' : 'picture-uri';
     },
@@ -294,7 +192,6 @@ const wallpaper = {
     setBackground: function(filePath){
         const uri = Gio.File.new_for_path(filePath).get_uri();
         wallpaper.settings.set_string(wallpaper.wpUriKey, uri);
-        //wallpaper.loginScr.set_string(wallpaper.loginKey, uri);
     },
 
     getPath: function() {
@@ -320,7 +217,7 @@ const wallpaper = {
         let path = wallpaper.getPath();
         let [r, g, b] = [ 0, 0, 0 ];
         if (path){
-            const pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 64, 64, true);
+            const pixbuf = wallpaper.getPixbuf(path, 64 );
             const one = pixbuf.scale_simple(1, 1, GdkPixbuf.InterpType.HYPER);
             [r, g, b] = one.get_pixels();
         }
@@ -328,32 +225,11 @@ const wallpaper = {
         return {r, g, b};
     },
 
-    createOverviewImage: function(intensity, resize = 4) {
-        log.i(`wallpaper.createOverviewImage(intensity:${intensity})`);
-        const inputUri = wallpaper.getBackgroundUri();
-        if (intensity === 0)
-            return inputUri;
-        const inputPath = Gio.File.new_for_uri(inputUri).get_path();
-        let pixbuf, extension;
-        try {
-        if (intensity === 5){
-            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(inputPath, 1, 1, true);
-            extension = 'png';
-        } else {
-            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(inputPath, wallpaper.width / resize, wallpaper.height / resize, true);
-            pixbuf = blurPixbuf(pixbuf, intensity * 3); ;
-            extension = 'png';
-        }
-        const outputPath = GLib.build_filenamev([wallpaper.cacheDir, `overview.${extension}`]);
-        pixbuf.savev(outputPath, extension, [], []);
-        return Gio.File.new_for_path(outputPath).get_uri();
-        } catch (error) {
-            log.e(`Failed to create overview image: ${error.message}`);
-            log.r(`Returning original image URI: ${inputUri}`);
-            return inputUri;
-        }
-    }
-}
+    getPixbuf: function(path, sz) {
+        return GdkPixbuf.Pixbuf.new_from_file_at_scale(path, sz, sz, true);
+    },
+
+};
 
 
 
@@ -397,7 +273,8 @@ export default class GnomeTint extends Extension {
     }
 
     _apply(key, mode, fn, hue){
-        this._lastSettings[key] = mode !== 'user' ? fn(key, hue) : this._defaultSettings[key];
+        if (mode !== 'user')
+            fn(key, hue);
     }
 
     _unloadStylesheet(){
@@ -514,10 +391,7 @@ export default class GnomeTint extends Extension {
         
         this._theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
         
-        this._bingIndex = 0;
         this._customStylesheet = null;
-        this._defaultSettings = IGnome.getDefaultSettings();
-        this._lastSettings = {};
 
         this._prefersDark = IGnome.isDarkMode();
         this._cacheDir = GLib.build_filenamev([GLib.get_user_cache_dir(), this.uuid]);
@@ -528,6 +402,7 @@ export default class GnomeTint extends Extension {
         this._loadAuthConfig();
 
         wallpaper.init(this._prefersDark, this._cacheDir);
+        this._overviewBlur = new OverviewBlur();
 
         this._ids = [
             [wallpaper.settings, wallpaper.settings.connect('changed',           () => this._update())],
@@ -552,9 +427,6 @@ export default class GnomeTint extends Extension {
             
         ];
         
-        const bingMetadata = this._settings.get_string('wp-metadata');
-        this._bingMetadata = bingMetadata ? JSON.parse(bingMetadata) : null;
-
         this._update();
         this._loadWp(); 
         log.r('end enable()');
@@ -564,6 +436,8 @@ export default class GnomeTint extends Extension {
         log.s('GnomeTint.disable()');
         this._statusIcon.destroy();
         this._statusIcon = null;
+        this._overviewBlur.destroy();
+        this._overviewBlur = null;
         if (this._customStylesheet)
             this._theme.unload_stylesheet(this._customStylesheet);
         this._ids.forEach(([obj, id]) => {
@@ -573,15 +447,13 @@ export default class GnomeTint extends Extension {
         this._customStylesheet = null;
         this._theme = null;
         this._settings = null;
-        this._defaultSettings = null;
-        this._lastSettings = null;
         this._engines = null;
         log.r('end disable()');
         log.dismiss();
     }
 
-    _update(id) {
-        log.s(`GnomeTint._update(${id ? id : ''})`);
+    _update() {
+        log.s('GnomeTint._update()');
         this._prefersDark = IGnome.isDarkMode();
 
         const config = {
@@ -603,10 +475,6 @@ export default class GnomeTint extends Extension {
         this._apply('icon-theme',   config.iconMode,   IGnome.setTheme, hue_accent);
         this._apply('gtk-theme',    config.gtkMode,    IGnome.setTheme, hue_shell);
         this._apply('accent-color', config.accentMode, IGnome.setColor, hue_accent);
-        
-        //this._applyTheme('icon-theme','icon-theme-src', hue_accent, gnome.getThemeName);
-        //this._applyTheme('accent-color','accent-color-src', hue_accent, gnome.getColorName);
-        //this._applyTheme('gtk-theme','gtk-theme-src', hue_shell, gnome.getThemeName);
 
         let hex = utils.hsl2rgb(hue_shell, sat, 0.5);
         hex = utils.rgbToHex(hex[0], hex[1], hex[2]);
@@ -629,10 +497,12 @@ export default class GnomeTint extends Extension {
         }
 
         let stylesheet = this._replace(utils.loadText(this.path,'res/stylesheet'), styleSheetPalette);
+        
+        // 0-4: live wallpaper, blurred on the GPU (0 = unblurred). 5: accent color. 6: default gnome.
         const blur = this._settings.get_int('show-in-overview');
-        if (blur < 6){
-            const imageUri = wallpaper.createOverviewImage(blur);
-            stylesheet += "\n" + utils.loadText(this.path,'res/overview').replaceAll('@wpuri', imageUri);
+        this._overviewBlur.setLevel(blur);
+        if (blur === 5){
+            stylesheet += "\n" + utils.loadText(this.path,'res/overview').replaceAll('@hex', hex);
         }
 
         this._unloadStylesheet();

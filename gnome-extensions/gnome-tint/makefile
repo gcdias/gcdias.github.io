@@ -11,7 +11,8 @@ RES   = res/gnome-tint-color-symbolic.svg \
 		res/ptyxis.palette \
 		res/user.src
 UTILS = utils/logger.js \
-		utils/utils.js
+		utils/utils.js \
+		utils/overviewBlur.js
 WALLP = wp/wp-engine.js \
 		wp/bing.js \
 		wp/picsum.js \

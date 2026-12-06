@@ -217,7 +217,7 @@ export default class GnomeTintPreferences extends ExtensionPreferences {
         UI.addSpinRow(this._wpGroup, this._settings,
             'show-in-overview',
             'Overview background effect',
-            'Set wallpaper blur from 0 (none) to 6 (solid color).',
+            'Set wallpaper blur from 0 (none) to 4 (max), 5 (solid wallpaper color), 6 (no wallpaper).',
             0,
             6,
             1,
