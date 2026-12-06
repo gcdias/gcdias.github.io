@@ -22,7 +22,7 @@ export class Logger {
             const dif = Date.now() - Logger.starttime;
             return `+${String(Logger.TIME_STR + dif).slice(-8)}ms`;
         } else {
-            return new Date().toISOString;
+            return new Date().toISOString();
         }
     }
 

@@ -70,6 +70,7 @@ export class Utils {
         if (msg.get_status() !== Soup.Status.OK) {
             const err = `HTTP ${msg.get_status()}: ${msg.get_reason_phrase()}`;
             log.e(err);
+            throw new Error(err);
         }
         log.r('end download');
         return bytes;

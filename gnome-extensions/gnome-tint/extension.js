@@ -104,7 +104,6 @@ const IGnome = {
     },
 
     genPtyxisPalette: function(app_path, hue, sat){
-        
         const hsl2hex = (h,s,l) => {
             const c = utils.hsl2rgb(h,s,l);
             return utils.rgbToHex(c[0],c[1],c[2]);
@@ -112,12 +111,9 @@ const IGnome = {
         const h = [ hue, 0, 90, 30, 240, 300, 180 ];
         const s = [ sat/8, sat/4, sat ];
         const l = [ 0.15, 0.50, 0.90, 0.50, 0.60, 0.30, 0.50 ];
-        
         let i = utils.loadText(app_path, 'res/ptyxis.palette');
         i = i.replaceAll('(','${hsl2hex(').replaceAll(')',')}');
         i = eval("`" + i + "`");
-        
-        console.log(i);
         const palettesDir = GLib.build_filenamev([
             GLib.get_user_data_dir(),
             'org.gnome.Ptyxis',
@@ -214,12 +210,16 @@ const wallpaper = {
 
     getAverageColor: function() {
         log.s(`wallpaper.getAverageColor()`);
-        let path = wallpaper.getPath();
+        const path = wallpaper.getPath();
         let [r, g, b] = [ 0, 0, 0 ];
         if (path){
-            const pixbuf = wallpaper.getPixbuf(path, 64 );
-            const one = pixbuf.scale_simple(1, 1, GdkPixbuf.InterpType.HYPER);
-            [r, g, b] = one.get_pixels();
+            try {
+                const pixbuf = wallpaper.getPixbuf(path, 64);
+                const one = pixbuf.scale_simple(1, 1, GdkPixbuf.InterpType.HYPER);
+                [r, g, b] = one.get_pixels();
+            } catch (error) {
+                log.e(`Could not read wallpaper average color: ${error.message}`);
+            }
         }
         log.r(`Average color: rgb(${r}, ${g}, ${b})`);
         return {r, g, b};
@@ -238,12 +238,13 @@ export default class GnomeTint extends Extension {
 
     _loadWp(){
         log.s(`GnomeTint._loadWp()`);
-        if (this._settings.get_string('wp-source') === 'off') {
+        const source = this._settings.get_string('wp-source');
+        if (source === 'off') {
             log.r('GnomeTint._loadWp: wallpaper source is off');
             return;
         }
 
-        if (this._settings.get_string('wp-source') === 'user') {
+        if (source === 'user') {
             try {
                 const folderPath = this._settings.get_string('wp-user-folder');
                 if (!folderPath)
@@ -297,7 +298,7 @@ export default class GnomeTint extends Extension {
 
     _replace(css, palette) {
         log.s(`GnomeTint._applyPalette(<css>, palette:${palette})`);
-        let c = `${css}`;
+        let c = css;
         for (const [key, value] of Object.entries(palette)) {
             c = c.replaceAll(key, value);
         }
@@ -342,14 +343,11 @@ export default class GnomeTint extends Extension {
 
     _loadAuthConfig(){
         let auth_config = utils.loadText(this._cacheDir,'user.cfg');
-        if (auth_config && (auth_config = JSON.parse(auth_config))){
-            const wiki_auth = auth_config.auth?.wiki;
-            const nasa_auth = auth_config.auth?.nasa;
-            const wall_auth = auth_config.auth?.wall;
-            log.i(`found auth-config: wiki=${wiki_auth}, nasa=${nasa_auth}`);
-            this._settings.set_string('wiki-key', wiki_auth);
-            this._settings.set_string('nasa-key', nasa_auth);
-            this._settings.set_string('wall-key', wall_auth);
+        if (auth_config && (auth_config = JSON.parse(auth_config)) && auth_config.auth){
+            log.i(`found auth-config: wiki=${auth_config.auth.wiki}, nasa=${auth_config.auth.nasa}`);
+            this._settings.set_string('wiki-key', auth_config.auth.wiki);
+            this._settings.set_string('nasa-key', auth_config.auth.nasa);
+            this._settings.set_string('wall-key', auth_config.auth.wall);
         } else {
             const cfg_file = utils.loadText(this.path,'res/user.src');
             console.log(cfg_file);
@@ -461,8 +459,8 @@ export default class GnomeTint extends Extension {
             accentMode:  this._settings.get_string('accent-color-src'),
             gtkMode:     this._settings.get_string('gtk-theme-src'),
             ptyxisMode:  this._settings.get_string('ptyxis-theme-src'),
-            accentShift: this._settings.get_string('hue-accent-shift'),
-            shellShift:  this._settings.get_string('hue-shell-shift'),
+            accentShift: this._settings.get_int('hue-accent-shift'),
+            shellShift:  this._settings.get_int('hue-shell-shift'),
         }
 
         const avgRGB = wallpaper.getAverageColor(this._prefersDark);
