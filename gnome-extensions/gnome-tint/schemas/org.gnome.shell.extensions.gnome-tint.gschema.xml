@@ -56,6 +56,11 @@
       <summary>Show status icon</summary>
       <description>Show a Bing icon in the top bar to open preferences.</description>
     </key>
+    <key name="show-in-overview" type="b">
+      <default>true</default>
+      <summary>Show in overview</summary>
+      <description>Show wallpaper in overview.</description>
+    </key>
     <key name="icon-theme-src" type="s">
       <choices>
         <choice value="user"/>

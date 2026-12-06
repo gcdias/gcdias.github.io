@@ -528,7 +528,9 @@ export default class GnomeTint extends Extension {
             '@base-sat'  : gtkSat
         }
 
-        const stylesheet = this._replace(utils.loadText(this.path,'res/stylesheet.src'), styleSheetPalette);
+        let stylesheet = this._replace(utils.loadText(this.path,'res/stylesheet'), styleSheetPalette);
+        if (this._settings.get_boolean('show-in-overview'))
+            stylesheet += "\n" + utils.loadText(this.path,'res/overview').replaceAll('@wpuri', wallpaper.getBackgroundUri());
         this._unloadStylesheet();
         this._loadStylesheet(stylesheet);
 

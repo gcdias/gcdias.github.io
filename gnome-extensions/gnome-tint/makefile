@@ -5,7 +5,8 @@ FILES = extension.js \
 		metadata.json \
 		prefs.js
 RES   = res/gnome-tint-color-symbolic.svg \
-		res/stylesheet.src \
+		res/stylesheet \
+		res/overview \
 		res/gtk.css \
 		res/ptyxis.palette \
 		res/user.src
