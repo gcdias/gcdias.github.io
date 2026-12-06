@@ -189,7 +189,7 @@ echo -e "Functions and alias added to your shell:
 }
 
 #PS1='\[\e[34m\]🭨\[\e[0;44m\]\u \[\e[94m\]🭨\[\e[0;104m\]\h \[\e[0;94;7m\]🭨\[\e[27m\]\w\[\e[0m\]\\$'
-PS1='\[\e[34m\]🭨\[\e[0;44;1m\]\u\[\e[0;34;7m\]🭨\[\e[0;94m\]🭨\[\e[0;104;1m\]\h\[\e[0;94;7m\]🭨\[\e[27;1m\]\w\[\e[0m\]\\$ '
+#PS1='\[\e[34m\]🭨\[\e[0;44;1m\]\u\[\e[0;34;7m\]🭨\[\e[0;94m\]🭨\[\e[0;104;1m\]\h\[\e[0;94;7m\]🭨\[\e[27;1m\]\w\[\e[0m\]\\$ '
 echo -e "$(lsb_release -ds) kernel $(uname -r). Type \e[1;92malias-help\e[0m or press \e[1;92m<F12>\e[0m to show extra functions and alias.\n"
 bind '"\e[24~":"alias-help\n"'
 EOF
