@@ -328,28 +328,25 @@ const wallpaper = {
         return {r, g, b};
     },
 
-    createOverviewImage: function(inputUri, outputPath, intensity, resize = 1) {
-        log.s(`wallpaper.createOverviewImage(inputUri:${inputUri}, outputPath:${outputPath}, intensity:${intensity})`);
+    createOverviewImage: function(intensity, resize = 4) {
+        log.i(`wallpaper.createOverviewImage(intensity:${intensity})`);
+        const inputUri = wallpaper.getBackgroundUri();
         if (intensity === 0)
             return inputUri;
-
+        const inputPath = Gio.File.new_for_uri(inputUri).get_path();
+        let pixbuf, extension;
         try {
-            const inputPath = Gio.File.new_for_uri(inputUri).get_path();
-            if (!inputPath)
-                throw new Error(`Wallpaper URI is not a local file: ${inputUri}`);
-
-            const pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-                inputPath,
-                Math.max(1, Math.round(wallpaper.width / resize)),
-                Math.max(1, Math.round(wallpaper.height / resize)),
-                true,
-            );
-            const image = intensity === 5
-                ? pixbuf.scale_simple(1, 1, GdkPixbuf.InterpType.HYPER)
-                : blurPixbuf(pixbuf, 10 * intensity);
-            image.savev(outputPath, 'png', [], []);
-            log.r(`Overview image saved to ${outputPath}`);
-            return Gio.File.new_for_path(outputPath).get_uri();
+        if (intensity === 5){
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(inputPath, 1, 1, true);
+            extension = 'png';
+        } else {
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(inputPath, wallpaper.width / resize, wallpaper.height / resize, true);
+            pixbuf = blurPixbuf(pixbuf, intensity * 3); ;
+            extension = 'png';
+        }
+        const outputPath = GLib.build_filenamev([wallpaper.cacheDir, `overview.${extension}`]);
+        pixbuf.savev(outputPath, extension, [], []);
+        return Gio.File.new_for_path(outputPath).get_uri();
         } catch (error) {
             log.e(`Failed to create overview image: ${error.message}`);
             log.r(`Returning original image URI: ${inputUri}`);
@@ -634,12 +631,7 @@ export default class GnomeTint extends Extension {
         let stylesheet = this._replace(utils.loadText(this.path,'res/stylesheet'), styleSheetPalette);
         const blur = this._settings.get_int('show-in-overview');
         if (blur < 6){
-            const overview = GLib.build_filenamev([this._cacheDir, 'overview.png']);
-            const imageUri = wallpaper.createOverviewImage(
-                wallpaper.getBackgroundUri(),
-                overview,
-                blur,
-            );
+            const imageUri = wallpaper.createOverviewImage(blur);
             stylesheet += "\n" + utils.loadText(this.path,'res/overview').replaceAll('@wpuri', imageUri);
         }
 
