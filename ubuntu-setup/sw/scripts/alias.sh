@@ -171,7 +171,8 @@ function palette(){
 
 function ps1-color(){
  case "$1" in
-    1) PS1='\[\e[34m\]🭨\[\e[0;44m\]\u \[\e[94m\]🭨\[\e[0;104m\]\h \[\e[0;94;7m\]🭨\[\e[27m\]\w\[\e[0m\]\\$';;
+    0) source ~/.bashrc;;
+    1) PS1='\[\e[34m\]🭨\[\e[0;44m\]\u \[\e[94m\]🭨\[\e[0;104m\]\h \[\e[0;94;7m\]🭨\[\e[27m\]\w\[\e[0m\]\\$ ';;
     2) PS1='\[\e[34m\]🭨\[\e[0;44;1m\]\u\[\e[0;34;7m\]🭨\[\e[0;94m\]🭨\[\e[0;104;1m\]\h\[\e[0;94;7m\]🭨\[\e[27;1m\]\w\[\e[0m\]\\$ ';;
  esac
 }
@@ -190,6 +191,7 @@ echo -e "Functions and alias added to your shell:
 \e[1;92mff-cut     :\e[0;2m Cut videos using ffmpeg.\e[0m
 \e[1;92mff-tag     :\e[0;2m Show metadata tags of media files using ffprobe.\e[0m
 \e[1;92mpalette    :\e[0;2m Display ansi colors of current terminal\e[0m
+\e[1;92mps1-color  :\e[0;2m Change the color of the PS1 prompt (0=reset,1 or 2)\e[0m
 
 \e[1;92malias-update:\e[0;2m Update alias script to latest\e[0m
 "
