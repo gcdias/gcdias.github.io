@@ -9,9 +9,14 @@
 #'Architectures: amd64' |
 #sudo tee /etc/apt/sources.list.d/microsoft-edge.sources > /dev/null
 
-curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-edge.gpg
+f=("/etc/apt/sources.list.d/microsoft-edge.list", "/usr/share/keyrings/microsoft-edge.gpg")
 
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-edge.gpg] https://packages.microsoft.com/repos/edge stable main" | sudo tee /etc/apt/sources.list.d/microsoft-edge.list
+function addGpg(){
+  curl -fsSLC https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o "${f[1]}"
+  echo "deb [arch=amd64 signed-by=${f[1]}] https://packages.microsoft.com/repos/edge stable main" | sudo tee ${f[0]}
+  sudo apt update
+}
 
-sudo apt update
+test ! -f "${f[0]}" && test ! -f "${f[1]}" && addGpg
+
 sudo apt install microsoft-edge-stable -y
