@@ -1,9 +1,0 @@
-{
-  "name": "Wallpaper Shader",
-  "description": "Render a live Shadertoy-style GLSL shader on the desktop wallpaper.",
-  "uuid": "wallpaper-shader@gcdias",
-  "settings-schema": "org.gnome.shell.extensions.wallpaper-shader",
-  "shell-version": [ "48", "49", "50", "51" ],
-  "url": "https://github.com/gcdias/gcdias.github.io/tree/main/gnome-extensions/wallpaper-shader",
-  "version": 1
-}

@@ -1,0 +1,9 @@
+{
+  "name": "Gnome-Shader",
+  "description": "Write a GLSL fragment shader and run it as a live wallpaper. Uniforms follow GlCanvas (iResolution, iTime, iMouse, iRandom, noise textures, microphone, sensors).",
+  "uuid": "gnome-shader@gcdias",
+  "shell-version": [ "48", "49", "50", "51" ],
+  "settings-schema": "org.gnome.shell.extensions.gnome-shader",
+  "url": "https://github.com/gcdias/gcdias.github.io/tree/main/gnome-extensions/gnome-shader",
+  "version": 1
+}

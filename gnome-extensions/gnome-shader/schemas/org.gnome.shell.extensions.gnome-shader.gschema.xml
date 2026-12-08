@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.gnome-shader" path="/org/gnome/shell/extensions/gnome-shader/">
+    <key name="shader-source" type="s">
+      <default>''</default>
+      <summary>GLSL fragment shader source</summary>
+      <description>Empty means shaders/default.glsl from the extension folder.</description>
+    </key>
+    <key name="fps" type="i">
+      <range min="1" max="144"/>
+      <default>30</default>
+      <summary>Frames per second</summary>
+    </key>
+    <key name="paused" type="b">
+      <default>false</default>
+      <summary>Freeze the animation</summary>
+    </key>
+    <key name="enable-microphone" type="b">
+      <default>false</default>
+      <summary>Allow iMic and iStereoMic to read the microphone</summary>
+    </key>
+    <key name="enable-sensors" type="b">
+      <default>true</default>
+      <summary>Read orientation and ambient light from iio-sensor-proxy</summary>
+    </key>
+    <key name="last-error" type="s">
+      <default>''</default>
+      <summary>Last error found while loading the shader (written by the extension)</summary>
+    </key>
+  </schema>
+</schemalist>
