@@ -9,7 +9,7 @@ import { Logger as log } from './logger.js';
 // Blur radius in logical pixels for each 'show-in-overview' level (index = level).
 // Level 0 shows the wallpaper unblurred. Levels 5 and 6 don't use this overlay.
 const RADIUS = [0, 15, 30, 45, 60];
-const BRIGHTNESS = 1.0; // lower than 1 darkens the blurred wallpaper
+const DEFAULT_BRIGHTNESS = 1.0;
 
 // Draws the current wallpaper (live, one copy per monitor) at the bottom of the
 // overview, blurred on the GPU. Same approach as GNOME's lock screen
@@ -18,6 +18,7 @@ const BRIGHTNESS = 1.0; // lower than 1 darkens the blurred wallpaper
 export class OverviewBlur {
     constructor() {
         this._level = -1;
+        this._brightness = DEFAULT_BRIGHTNESS;
         this._bgManagers = [];
         this._group = new St.Widget({ name: 'gnomeTintOverviewBlur', visible: false });
         Main.layoutManager.overviewGroup.insert_child_at_index(this._group, 0);
@@ -39,6 +40,11 @@ export class OverviewBlur {
         this._group.visible = visible;
         this._updateEffects();
         log.r(`visible: ${visible}`);
+    }
+
+    setBrightness(brightness) {
+        this._brightness = brightness;
+        this._updateEffects();
     }
 
     destroy() {
@@ -87,7 +93,7 @@ export class OverviewBlur {
             if (!effect)
                 continue;
             effect.enabled = radius > 0;
-            effect.set({ radius: radius * scale, brightness: BRIGHTNESS });
+            effect.set({ radius: radius * scale, brightness: this._brightness });
         }
     }
 }

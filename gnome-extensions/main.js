@@ -37,6 +37,15 @@ const packages = {
       'schemas/org.gnome.shell.extensions.gnome-tint.gschema.xml',
     ],
   },
+  'wallpaper-shader': {
+    uuid: 'wallpaper-shader@gcdias',
+    filename: 'wallpaper-shader.zip',
+    files: [
+      'extension.js',
+      'metadata.json',
+      'shader.glsl',
+    ],
+  },
 };
 
 const encoder = new TextEncoder();

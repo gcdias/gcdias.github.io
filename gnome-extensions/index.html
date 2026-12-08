@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#11131a">
-  <meta name="description" content="Build installable ZIP packages for GNOME Menu and Gnome-Tint.">
+  <meta name="description" content="Build installable ZIP packages for GNOME Menu, Gnome-Tint, and Wallpaper Shader.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
     <header>
       <p class="eyebrow">Made for GNOME Shell</p>
       <h1>Small extensions.<br>More personal desktop.</h1>
-      <p class="intro">Bring useful menus to your top bar or let your wallpaper set the tone. Build an installable ZIP package for either extension right here.</p>
+      <p class="intro">Bring useful menus to your top bar, let your wallpaper set the tone, or apply a GLSL shader. Build an installable ZIP package for any extension below.</p>
     </header>
 
     <section class="install-note" aria-labelledby="setup-title">
@@ -27,7 +27,7 @@
         <strong id="setup-title">Build a ZIP package in your browser</strong>
         <p>Choose an extension below to fetch its source files and assemble a ZIP on this device. The files are not uploaded.</p>
       </div>
-      <p>Install the downloaded ZIP with <code>gnome-extensions install ~/Downloads/&lt;package&gt;.zip</code>.</p>
+      <p>Install a downloaded ZIP with <code>gnome-extensions install ~/Downloads/&lt;package&gt;.zip</code>.</p>
     </section>
 
     <section class="cards" aria-label="Available GNOME extensions">
@@ -50,6 +50,34 @@
         <div class="card-actions">
           <button type="button" data-build="gnome-menu">Build &amp; download ZIP</button>
           <a class="source-link" href="https://github.com/gcdias/gcdias.github.io/tree/main/gnome-extensions/gnome-menu" target="_blank" rel="noopener noreferrer">View source ↗</a>
+        </div>
+        <div class="command">
+          <code data-install-command>Build the ZIP to get its install command</code>
+          <button type="button" data-copy disabled>Copy command</button>
+        </div>
+        <p class="package-status" data-build-status role="status" aria-live="polite"></p>
+      </article>
+
+      <article class="card card-shader">
+        <div class="card-header">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m4 17 5-10 5 10 3-6 3 6"/>
+              <path d="M3 20h18"/>
+              <circle cx="9" cy="7" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="17" cy="11" r="1.2" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Wallpaper Shader</h2>
+            <code class="uuid">wallpaper-shader@gcdias</code>
+          </div>
+        </div>
+        <p class="description">Apply a GLSL color-grading effect to the desktop wallpaper while leaving windows and desktop icons untouched.</p>
+        <p class="compatibility"><span></span>GNOME Shell 48–51</p>
+        <div class="card-actions">
+          <button type="button" data-build="wallpaper-shader">Build &amp; download ZIP</button>
+          <a class="source-link" href="https://github.com/gcdias/gcdias.github.io/tree/main/gnome-extensions/wallpaper-shader" target="_blank" rel="noopener noreferrer">View source ↗</a>
         </div>
         <div class="command">
           <code data-install-command>Build the ZIP to get its install command</code>
@@ -87,7 +115,7 @@
       </article>
     </section>
 
-    <p class="after-install"><strong>After installing:</strong> log out and back in to restart GNOME Shell, then enable the extension in the Extensions app if it is not already enabled. Each extension includes its own settings.</p>
+    <p class="after-install"><strong>After installing:</strong> log out and back in to restart GNOME Shell if needed, then enable the extension in the Extensions app. Extensions with preferences can be configured there.</p>
     <footer>GNOME extensions by Dias · Open source on GitHub</footer>
   </main>
   <script src="main.js" defer></script>

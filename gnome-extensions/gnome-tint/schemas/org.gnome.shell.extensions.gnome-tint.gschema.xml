@@ -62,6 +62,12 @@
       <summary>Overview background effect</summary>
       <description>Set the overview wallpaper blur from 0 (none) to 6 (solid color).</description>
     </key>
+    <key name="overview-blur-brightness" type="d">
+      <range min="0.5" max="1.5"/>
+      <default>1.0</default>
+      <summary>Overview blur brightness</summary>
+      <description>Adjust the brightness of the blurred overview wallpaper.</description>
+    </key>
     <key name="icon-theme-src" type="s">
       <choices>
         <choice value="user"/>

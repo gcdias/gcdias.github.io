@@ -1,0 +1,9 @@
+{
+  "name": "Wallpaper Shader",
+  "description": "Apply a GLSL color-grading shader to the desktop wallpaper.",
+  "uuid": "wallpaper-shader@gcdias",
+  "settings-schema": "org.gnome.shell.extensions.wallpaper-shader",
+  "shell-version": [ "48", "49", "50", "51" ],
+  "url": "https://github.com/gcdias/gcdias.github.io/tree/main/gnome-extensions/wallpaper-shader",
+  "version": 1
+}

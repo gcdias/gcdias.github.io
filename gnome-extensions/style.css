@@ -170,6 +170,7 @@ button:focus-visible, a:focus-visible {
 
 .card-menu { --card-accent: #c4a7ff; }
 .card-tint { --card-accent: #83d6bd; }
+.card-shader { --card-accent: #f0bd83; }
 
 .card::before {
   position: absolute;

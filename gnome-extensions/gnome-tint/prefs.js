@@ -24,7 +24,7 @@ export class UI {
         return switchRow;
     }
 
-    static addSpinRow(group, settings, key, title, subtitle, min, max, step, page){
+    static addSpinRow(group, settings, key, title, subtitle, min, max, step, page, digits = 0){
         const spinRow = new Adw.SpinRow({
             title: _(title),
             subtitle: _(subtitle),
@@ -35,7 +35,7 @@ export class UI {
                 page_increment: page,
             }),
             climb_rate: 1,
-            digits: 0,
+            digits,
             numeric: true,
         });
         group.add(spinRow);
@@ -222,6 +222,17 @@ export default class GnomeTintPreferences extends ExtensionPreferences {
             6,
             1,
             1
+        );
+
+        UI.addSpinRow(this._wpGroup, this._settings,
+            'overview-blur-brightness',
+            'Overview blur brightness',
+            'Adjust the brightness of the blurred wallpaper.',
+            0.5,
+            1.5,
+            0.05,
+            0.1,
+            2
         );
 
 

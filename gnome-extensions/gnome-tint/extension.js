@@ -401,6 +401,7 @@ export default class GnomeTint extends Extension {
 
         wallpaper.init(this._prefersDark, this._cacheDir);
         this._overviewBlur = new OverviewBlur();
+        this._overviewBlur.setBrightness(this._settings.get_double('overview-blur-brightness'));
 
         this._ids = [
             [wallpaper.settings, wallpaper.settings.connect('changed',           () => this._update())],
@@ -412,6 +413,9 @@ export default class GnomeTint extends Extension {
             })],
             [this._settings, this._settings.connect('changed::wp-index',         () => this._loadWp())],
             [this._settings, this._settings.connect('changed::show-in-overview',  () => this._update())],
+            [this._settings, this._settings.connect('changed::overview-blur-brightness', () => {
+                this._overviewBlur.setBrightness(this._settings.get_double('overview-blur-brightness'));
+            })],
             [this._settings, this._settings.connect('changed::icon-theme-src',   () => this._update())],
             [this._settings, this._settings.connect('changed::gtk-theme-src',    () => this._update())],
             [this._settings, this._settings.connect('changed::accent-color-src', () => this._update())],

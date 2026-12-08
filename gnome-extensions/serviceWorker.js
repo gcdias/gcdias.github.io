@@ -1,4 +1,4 @@
-const cacheName = 'gnome-extensions-static-v1';
+const cacheName = 'gnome-extensions-static-v2';
 const appPath = '/gnome-extensions';
 const assets = [
   `${appPath}/`,
@@ -31,7 +31,10 @@ const assets = [
   `${appPath}/gnome-tint/wp/wiki.js`,
   `${appPath}/gnome-tint/wp/nasa.js`,
   `${appPath}/gnome-tint/wp/wall.js`,
-  `${appPath}/gnome-tint/schemas/org.gnome.shell.extensions.gnome-tint.gschema.xml`
+  `${appPath}/gnome-tint/schemas/org.gnome.shell.extensions.gnome-tint.gschema.xml`,
+  `${appPath}/wallpaper-shader/extension.js`,
+  `${appPath}/wallpaper-shader/metadata.json`,
+  `${appPath}/wallpaper-shader/shader.glsl`
 ];
 
 self.addEventListener('install', event => {

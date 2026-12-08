@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.wallpaper-shader" path="/org/gnome/shell/extensions/wallpaper-shader/">
+    <key name="shader-source" type="s">
+      <default>''</default>
+      <summary>Custom wallpaper shader source</summary>
+      <description>GLSL texture lookup snippet applied to the desktop wallpaper image. An empty value uses the bundled shader.</description>
+    </key>
+  </schema>
+</schemalist>
