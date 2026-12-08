@@ -162,11 +162,12 @@ function alias-update(){
 }
 
 function palette(){
-    echo "Escape codes \e[<XX>[;<YY>]m"
+    test -n "$1" && echo "Escape codes \e[<XX>[;<YY>]m"
     for a in {30..37}; do echo -ne "\e[${a}m● ${a} "; done; echo -e "\e[0;0m"
     for a in {90..97}; do echo -ne "\e[${a}m● ${a} "; done; echo -e "\e[0;0m"
     for a in {40..47}; do echo -ne "\e[${a}m  ${a} "; done; echo -e "\e[0;0m"
     for a in {100..107}; do echo -ne "\e[${a}m ${a} "; done; echo -e "\e[0;0m"
+    echo
 }
 
 function set-ps1(){
@@ -202,7 +203,7 @@ echo -e "Functions and alias added to your shell:
 
 echo -e "$(lsb_release -ds) kernel $(uname -r). Type \e[1;92malias-help\e[0m or press \e[1;92m<F12>\e[0m to show extra functions and alias.\n"
 bind '"\e[24~":"alias-help\n"'
-palette
+echo
 set-ps1 2
 
 EOF
