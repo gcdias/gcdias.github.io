@@ -170,10 +170,12 @@ function palette(){
 }
 
 function set-ps1(){
+ local c1=44 c2=104 c3=34 c4=94
+ test -n "$2" && c1=$(($2+40)) && c2=$(($2+100)) && c3=$(($2+30)) && c4=$(($2+90))
  case "$1" in
     0) source ~/.bashrc;;
-    1) PS1='\[\e[34m\]🭨\[\e[0;44m\]\u \[\e[94m\]🭨\[\e[0;104m\]\h \[\e[0;94;7m\]🭨\[\e[27m\]\w\[\e[0m\]\\$ ';;
-    2) PS1='\[\e[34m\]🭨\[\e[0;44;1m\]\u\[\e[0;34;7m\]🭨\[\e[0;94m\]🭨\[\e[0;104;1m\]\h\[\e[0;94;7m\]🭨\[\e[27;1m\]\w\[\e[0m\]\\$ ';;
+    1) PS1="\[\e[${c3}m\]🭨\[\e[0;${c1}m\]\u \[\e[${c4}m\]🭨\[\e[0;${c2}m\]\h \[\e[0;${c4};7m\]🭨\[\e[27m\]\w\[\e[0m\]\\$ ";;
+    2) PS1="\[\e[${c3}m\]🭨\[\e[0;${c1};1m\]\u\[\e[0;${c3};7m\]🭨\[\e[0;${c4}m\]🭨\[\e[0;${c2};1m\]\h\[\e[0;${c4};7m\]🭨\[\e[27;1m\]\w\[\e[0m\]\\$ ";;
     *) echo "Usage: set-ps1 [0|1|2]" && return 1;;
  esac
 }
@@ -200,4 +202,6 @@ echo -e "Functions and alias added to your shell:
 
 echo -e "$(lsb_release -ds) kernel $(uname -r). Type \e[1;92malias-help\e[0m or press \e[1;92m<F12>\e[0m to show extra functions and alias.\n"
 bind '"\e[24~":"alias-help\n"'
+set-ps1 2
+
 EOF
