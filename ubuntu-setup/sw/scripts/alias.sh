@@ -176,7 +176,7 @@ function set-ps1(){
     0) source ~/.bashrc;;
     1) PS1="\[\e[${c3}m\]🭨\[\e[0;${c1}m\]\u \[\e[${c4}m\]🭨\[\e[0;${c2}m\]\h \[\e[0;${c4};7m\]🭨\[\e[27m\]\w\[\e[0m\]\\$ ";;
     2) PS1="\[\e[${c3}m\]🭨\[\e[0;${c1};1m\]\u\[\e[0;${c3};7m\]🭨\[\e[0;${c4}m\]🭨\[\e[0;${c2};1m\]\h\[\e[0;${c4};7m\]🭨\[\e[27;1m\]\w\[\e[0m\]\\$ ";;
-    *) echo "Usage: set-ps1 [0|1|2]" && return 1;;
+    *) echo "Usage: set-ps1 [0|1|2] [color 0=black to 7=white]" && return 1;;
  esac
 }
 
