@@ -1,3 +1,7 @@
-vec3 original_color = cogl_texel.rgb;
-float luminance = dot(original_color, vec3(0.2126, 0.7152, 0.0722));
-cogl_texel.rgb = mix(original_color, vec3(luminance), 0.75);
+void mainImage(out vec4 fragColor, in vec2 fragCoord)
+{
+    vec2 uv = fragCoord / iResolution;
+    float wave = 0.5 + 0.5 * sin(iTime + uv.x * 8.0);
+    vec3 color = mix(vec3(0.04, 0.08, 0.2), vec3(0.1, 0.55, 0.8), wave);
+    fragColor = vec4(color, 1.0);
+}

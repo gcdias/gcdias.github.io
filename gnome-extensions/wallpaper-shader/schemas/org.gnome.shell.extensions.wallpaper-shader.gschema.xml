@@ -4,7 +4,7 @@
     <key name="shader-source" type="s">
       <default>''</default>
       <summary>Custom wallpaper shader source</summary>
-      <description>GLSL texture lookup snippet applied to the desktop wallpaper image. An empty value uses the bundled shader.</description>
+      <description>Shadertoy-style GLSL shader using mainImage and the iResolution and iTime uniforms. An empty value uses the bundled shader.</description>
     </key>
   </schema>
 </schemalist>

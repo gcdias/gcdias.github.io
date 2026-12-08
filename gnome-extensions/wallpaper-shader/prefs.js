@@ -27,8 +27,8 @@ export default class WallpaperShaderPreferences extends ExtensionPreferences {
             icon_name: 'applications-graphics-symbolic',
         });
         const group = new Adw.PreferencesGroup({
-            title: 'GLSL texture shader',
-            description: 'Edit the GLSL snippet applied to the wallpaper image texture, then apply it to update the running effect.',
+            title: 'Shadertoy-style GLSL shader',
+            description: 'Define mainImage(out vec4 fragColor, in vec2 fragCoord). The iResolution and iTime uniforms are updated live.',
         });
         const buffer = new Gtk.TextBuffer();
         buffer.set_text(shaderSource, -1);
@@ -52,7 +52,7 @@ export default class WallpaperShaderPreferences extends ExtensionPreferences {
 
         const applyRow = new Adw.ActionRow({
             title: 'Apply shader',
-            subtitle: 'The change takes effect immediately and is saved in extension settings.',
+            subtitle: 'The change takes effect immediately and is saved in extension settings. Legacy texture snippets are also supported.',
         });
         const applyButton = new Gtk.Button({
             label: 'Apply',
