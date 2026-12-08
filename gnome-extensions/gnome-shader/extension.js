@@ -2,7 +2,9 @@ import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import GObject from 'gi://GObject';
+import Shell from 'gi://Shell';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -13,12 +15,43 @@ const NOISE_SIZE = 256;
 const MIC_SIZE = 32;
 const MIC_SAMPLES = MIC_SIZE * MIC_SIZE;
 const STANDARD_GRAVITY = 9.81;
+const MAX_WALLPAPER_SIZE = 8192;
 
 function randomBytes(length) {
     const bytes = new Uint8Array(length);
     for (let i = 0; i < length; i++)
         bytes[i] = (Math.random() * 256) & 0xff;
     return bytes;
+}
+
+let effectClassCount = 0;
+
+/**
+ * Shell.GLSLEffect builds its base pipeline once per class, so every shader
+ * program gets a class of its own.
+ */
+function effectClass(program) {
+    return GObject.registerClass({
+        GTypeName: `GnomeShaderEffect${++effectClassCount}_${GLib.get_monotonic_time()}`,
+    }, class extends Shell.GLSLEffect {
+        vfunc_build_pipeline() {
+            this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT,
+                program.declarations, program.replace, true);
+        }
+    });
+}
+
+/** Runs a GIO-style async call and resolves with its finish() result. */
+function call(start, finish) {
+    return new Promise((resolve, reject) => {
+        start((_source, res) => {
+            try {
+                resolve(finish(res));
+            } catch (e) {
+                reject(e);
+            }
+        });
+    });
 }
 
 function cogl() {
@@ -175,6 +208,144 @@ class MicSource {
     }
 }
 
+/**
+ * The wallpaper image (iWallpaper): picture-uri, or picture-uri-dark when
+ * org.gnome.desktop.interface color-scheme is 'prefer-dark'. Reloads when any
+ * of those keys change or the image file is rewritten in place, and calls
+ * onChanged() once the new texture is ready.
+ */
+class WallpaperSource {
+    constructor(onChanged) {
+        this._onChanged = onChanged;
+        this._texture = null;
+        this.size = [1, 1];
+        this._uri = null;
+        this._cancellable = null;
+        this._monitor = null;
+        this._background = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
+        this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._ids = [
+            [this._background, this._background.connect('changed::picture-uri', () => this._load())],
+            [this._background, this._background.connect('changed::picture-uri-dark', () => this._load())],
+            [this._interface, this._interface.connect('changed::color-scheme', () => this._load())],
+        ];
+        this._load();
+    }
+
+    texture() {
+        if (!this._texture) {
+            // Black until the image has loaded, or when it cannot be read.
+            this._texture = Cogl.Texture2D.new_from_data(cogl(), 1, 1,
+                Cogl.PixelFormat.RGBA_8888, 4, new Uint8Array([0, 0, 0, 255]));
+        }
+        return this._texture;
+    }
+
+    _currentUri() {
+        const dark = this._interface.get_string('color-scheme') === 'prefer-dark';
+        const darkUri = this._background.get_string('picture-uri-dark');
+        return dark && darkUri ? darkUri : this._background.get_string('picture-uri');
+    }
+
+    _watch(uri) {
+        this._monitor?.cancel();
+        this._monitor = null;
+        const file = Gio.File.new_for_uri(uri);
+        if (!file.is_native())
+            return;
+        try {
+            // Watch the folder: tools that update the wallpaper often write a new
+            // file and rename it over the old one.
+            this._monitor = file.get_parent().monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
+        } catch (e) {
+            console.debug(`gnome-shader: cannot watch ${uri}: ${e.message}`);
+            return;
+        }
+        this._monitor.set_rate_limit(1000);
+        this._monitor.connect('changed', (_m, changed, other, event) => {
+            const E = Gio.FileMonitorEvent;
+            const hit = changed.equal(file) && [E.CHANGES_DONE_HINT, E.CREATED].includes(event) ||
+                other?.equal(file) && [E.RENAMED, E.MOVED_IN].includes(event);
+            if (hit)
+                this._load(true);
+        });
+    }
+
+    async _load(force = false) {
+        const uri = this._currentUri();
+        if (uri === this._uri && !force)
+            return;
+        if (uri !== this._uri)
+            this._watch(uri);
+        this._uri = uri;
+        this._cancellable?.cancel();
+        const cancellable = this._cancellable = new Gio.Cancellable();
+
+        let texture = null;
+        try {
+            const pixbuf = await this._readPixbuf(Gio.File.new_for_uri(uri), cancellable);
+            texture = this._upload(pixbuf);
+        } catch (e) {
+            if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                return;
+            console.warn(`gnome-shader: cannot load wallpaper ${uri}: ${e.message}`);
+        }
+        if (cancellable !== this._cancellable)
+            return;
+        this._texture = texture;
+        this.size = texture ? [texture.get_width(), texture.get_height()] : [1, 1];
+        this._onChanged();
+    }
+
+    async _readPixbuf(file, cancellable) {
+        if (file.get_basename()?.endsWith('.xml')) {
+            // Slideshow: use its first image.
+            const [, contents] = await call(
+                cb => file.load_contents_async(cancellable, cb),
+                res => file.load_contents_finish(res));
+            const m = /<(?:file|size[^>]*)>\s*([^<]+?)\s*</.exec(new TextDecoder().decode(contents));
+            if (!m)
+                throw new Error('no image in the slideshow');
+            file = Gio.File.new_for_path(m[1]);
+        }
+        const stream = await call(
+            cb => file.read_async(GLib.PRIORITY_DEFAULT, cancellable, cb),
+            res => file.read_finish(res));
+        try {
+            return await call(
+                cb => GdkPixbuf.Pixbuf.new_from_stream_async(stream, cancellable, cb),
+                res => GdkPixbuf.Pixbuf.new_from_stream_finish(res));
+        } finally {
+            stream.close(null);
+        }
+    }
+
+    _upload(pixbuf) {
+        pixbuf = pixbuf.apply_embedded_orientation() ?? pixbuf;
+        const w = pixbuf.get_width(), h = pixbuf.get_height();
+        const scale = Math.min(1, MAX_WALLPAPER_SIZE / Math.max(w, h));
+        if (scale < 1)
+            pixbuf = pixbuf.scale_simple(Math.round(w * scale), Math.round(h * scale), GdkPixbuf.InterpType.BILINEAR);
+        // Bottom row first, so texture(iWallpaper, fragCoord / iResolution) is upright.
+        pixbuf = pixbuf.flip(false);
+        if (!pixbuf.get_has_alpha())
+            pixbuf = pixbuf.add_alpha(false, 0, 0, 0);
+        return Cogl.Texture2D.new_from_data(cogl(), pixbuf.get_width(), pixbuf.get_height(),
+            Cogl.PixelFormat.RGBA_8888, pixbuf.get_rowstride(), pixbuf.read_pixel_bytes().toArray());
+    }
+
+    destroy() {
+        this._cancellable?.cancel();
+        this._monitor?.cancel();
+        this._monitor = null;
+        for (const [settings, id] of this._ids)
+            settings.disconnect(id);
+        this._ids = [];
+        this._texture = null;
+        this._onChanged = () => {};
+    }
+}
+
 /** Orientation and ambient light from iio-sensor-proxy, when present. */
 class SensorSource {
     constructor(wantAccel, wantLight) {
@@ -256,9 +427,6 @@ class SensorSource {
 
 export default class GnomeShaderExtension extends Extension {
     enable() {
-        if (typeof Clutter.ShaderEffect.new_with_snippet !== 'function')
-            throw new Error('gnome-shader needs Clutter.ShaderEffect.new_with_snippet (GNOME Shell 48 or later)');
-
         this._settings = this.getSettings();
         this._backgroundGroup = Main.layoutManager._backgroundGroup;
         this._effects = new Map();
@@ -303,17 +471,30 @@ export default class GnomeShaderExtension extends Extension {
     _load() {
         try {
             this._program = prepareShader(this._readSource());
+            this._effectClass = effectClass(this._program);
             this._settings.set_string('last-error', '');
         } catch (e) {
             console.error(`gnome-shader: ${e.message}`);
             this._settings.set_string('last-error', e.message);
             this._program = null;
+            this._effectClass = null;
             return;
         }
 
         const used = new Set(this._program.uniforms.map(u => u.name));
         this._startTime = GLib.get_monotonic_time();
         this._noise = new NoiseSource();
+
+        if (used.has('iWallpaper') || used.has('iWallpaperResolution')) {
+            this._wallpaper = new WallpaperSource(() => {
+                // Rebind the samplers on every pipeline with the new texture.
+                for (const [actor, entry] of this._effects ?? []) {
+                    entry.pipeline = null;
+                    this._update(actor, entry);
+                    entry.effect.queue_repaint();
+                }
+            });
+        }
 
         if ((used.has('iMic') || used.has('iStereoMic')) && this._settings.get_boolean('enable-microphone')) {
             this._mic = new MicSource();
@@ -340,8 +521,10 @@ export default class GnomeShaderExtension extends Extension {
         this._mic?.destroy();
         this._sensors?.destroy();
         this._noise?.destroy();
-        this._mic = this._sensors = this._noise = null;
+        this._wallpaper?.destroy();
+        this._mic = this._sensors = this._noise = this._wallpaper = null;
         this._program = null;
+        this._effectClass = null;
     }
 
     _reload() {
@@ -373,11 +556,12 @@ export default class GnomeShaderExtension extends Extension {
     _attach(actor) {
         if (!this._program || this._effects.has(actor))
             return;
-        const snippet = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, this._program.declarations, null);
-        snippet.set_replace(this._program.replace);
-        const effect = Clutter.ShaderEffect.new_with_snippet(snippet);
+        const effect = new this._effectClass();
+        const locations = new Map(this._program.uniforms
+            .filter(u => !u.sampler)
+            .map(u => [u.name, effect.get_uniform_location(u.name)]));
         actor.add_effect_with_name('gnome-shader', effect);
-        this._effects.set(actor, {effect, pipeline: null});
+        this._effects.set(actor, {effect, locations, pipeline: null});
         this._update(actor, this._effects.get(actor));
     }
 
@@ -399,12 +583,15 @@ export default class GnomeShaderExtension extends Extension {
     }
 
     _bindTextures(entry) {
-        // ShaderEffect keeps the same pipeline once it has painted; its layer 0
-        // is the wallpaper. Extra layers 1..n carry the sampler uniforms.
+        // GLSLEffect keeps the same pipeline once it has painted; its layer 0
+        // is the actor painted offscreen. Extra layers 1..n carry the samplers.
         const pipeline = entry.effect.get_pipeline();
         if (!pipeline || pipeline === entry.pipeline)
             return;
         entry.pipeline = pipeline;
+
+        const setUnit = (name, unit) =>
+            pipeline.set_uniform_1i(pipeline.get_uniform_location(name), unit);
 
         let layer = 1;
         for (const u of this._program.uniforms) {
@@ -414,22 +601,21 @@ export default class GnomeShaderExtension extends Extension {
                 iNoise8b256: () => this._noise.grey(),
                 iNoise24b256: () => this._noise.color(),
                 iMic: () => (this._mic ?? new MicSource()).texture(),
+                iWallpaper: () => this._wallpaper.texture(),
             }[u.name]?.();
             if (!texture)
                 continue;
             pipeline.set_layer_texture(layer, texture);
-            pipeline.set_layer_wrap_mode(layer, Cogl.PipelineWrapMode.REPEAT);
+            pipeline.set_layer_wrap_mode(layer, u.name === 'iWallpaper'
+                ? Cogl.PipelineWrapMode.CLAMP_TO_EDGE : Cogl.PipelineWrapMode.REPEAT);
             pipeline.set_layer_filters(layer, Cogl.PipelineFilter.LINEAR, Cogl.PipelineFilter.LINEAR);
-            const unit = new GObject.Value();
-            unit.init(GObject.TYPE_INT);
-            unit.set_int(layer);
-            entry.effect.set_uniform_value(u.name, unit);
+            setUnit(u.name, layer);
             layer++;
         }
     }
 
     _update(actor, entry) {
-        const {effect} = entry;
+        const {effect, locations} = entry;
         this._bindTextures(entry);
 
         let [ok, width, height] = effect.get_target_size();
@@ -444,7 +630,7 @@ export default class GnomeShaderExtension extends Extension {
             for (let i = 0; i < u.components; i++)
                 data.push(value[i] ?? 0);
             // total_count is the length of `data`; GJS fills it in from the array.
-            effect.set_uniform_float(u.name, u.components, data);
+            effect.set_uniform_float(locations.get(u.name), u.components, data);
         }
     }
 
@@ -471,6 +657,8 @@ export default class GnomeShaderExtension extends Extension {
         case 'iAccelerometer':
         case 'iGravity':
             return this._sensors?.gravity ?? [0, 0, 0];
+        case 'iWallpaperResolution':
+            return this._wallpaper?.size ?? [1, 1];
         case 'iAmbientLight':
             return [this._sensors?.light ?? 0];
         default:

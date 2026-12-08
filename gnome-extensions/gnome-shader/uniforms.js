@@ -12,6 +12,8 @@ export const UNIFORMS = [
     {name: 'iRandom2D', type: 'vec2', desc: 'Two new random values in [0,1) every frame'},
     {name: 'iNoise8b256', type: 'sampler2D', desc: '256×256 grey noise texture, generated once'},
     {name: 'iNoise24b256', type: 'sampler2D', desc: '256×256 RGB noise texture, changes every frame'},
+    {name: 'iWallpaper', type: 'sampler2D', desc: 'The wallpaper image (picture-uri, or picture-uri-dark in dark style), stretched over [0,1]; sample it at fragCoord / iResolution'},
+    {name: 'iWallpaperResolution', type: 'vec2', desc: 'Size of the iWallpaper image in pixels (1×1 until it has loaded)'},
     {name: 'iMic', type: 'sampler2D', desc: '32×32 texture with the last 1024 microphone samples (0.5 = silence); needs microphone access'},
     {name: 'iStereoMic', type: 'vec2', desc: 'Left/right microphone level (RMS, 0–1); needs microphone access'},
     {name: 'iAccelerometer', type: 'vec3', desc: 'Gravity vector from the device orientation (iio-sensor-proxy), m/s²'},
