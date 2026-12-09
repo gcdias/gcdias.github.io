@@ -63,6 +63,23 @@ Differences from GlCanvas:
 
 Examples are in [`shaders/`](shaders/); load them from the preferences.
 
+The `wallpaper-*` examples filter your own wallpaper through `iWallpaper`. Tweak the
+constants at the top of each file:
+
+| Example | Effect | Also uses |
+| --- | --- | --- |
+| `wallpaper-ripples` | Concentric ripples from the centre | |
+| `wallpaper-hue-shift` | Slow hue rotation drifting across the screen, breathing saturation | |
+| `wallpaper-duotone` | Brightness mapped to a two-colour gradient that cycles through a palette | |
+| `wallpaper-film-grain` | Old film: grain, flicker, gate jitter, scratches, vignette, faded grade | `iNoise24b256`, `iRandom`, `iRandom2D` |
+| `wallpaper-light-leaks` | Warm light leaks drifting along the edges, soft bloom | `iNoise8b256` |
+| `wallpaper-lens-flare` | Lens flare with rays, halo and ghosts; drag the light with the left button | `iMouse`, `iNoise8b256` |
+| `wallpaper-chromatic` | Pulsing chromatic aberration, scanlines, rolling band | |
+| `wallpaper-glitch` | Short glitch bursts: sliding bands, RGB split, blocky noise | `iNoise8b256`, `iNoise24b256` |
+| `wallpaper-heat-haze` | Heat shimmer, strongest at the bottom | `iNoise8b256` |
+| `wallpaper-magnifier` | Lens that follows the pointer; hold the left button to zoom more | `iMouse` |
+| `wallpaper-audio-pulse` | Zooms and brightens with sound; channels tint each side | `iStereoMic` (needs microphone) |
+
 ## Errors
 
 The preferences check the shader structure before applying it. GLSL compile errors happen
