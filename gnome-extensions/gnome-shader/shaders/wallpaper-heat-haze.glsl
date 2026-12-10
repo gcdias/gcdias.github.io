@@ -6,7 +6,7 @@ uniform sampler2D iWallpaper;
 uniform vec2 iWallpaperResolution;
 uniform sampler2D iNoise8b256;
 
-const float STRENGTH = 6.0; // pixels
+const float STRENGTH = 2.0; // pixels
 
 vec2 coverUV(vec2 fragCoord) {
     vec2 scale = iResolution / iWallpaperResolution;
@@ -16,7 +16,7 @@ vec2 coverUV(vec2 fragCoord) {
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord){
     vec2 uv = fragCoord / iResolution;
-    vec2 nuv = fragCoord / 900.0;
+    vec2 nuv = fragCoord / 1200.0;
     float n1 = texture2D(iNoise8b256, nuv + vec2(0.0, -iTime * 0.04)).r;
     float n2 = texture2D(iNoise8b256, nuv * 1.7 + vec2(0.37, -iTime * 0.07)).r;
     vec2 off = (vec2(n1, n2) - 0.5) * 2.0 * STRENGTH;
