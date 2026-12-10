@@ -73,6 +73,7 @@ constants at the top of each file:
 | `wallpaper-duotone` | Brightness mapped to a two-colour gradient that cycles through a palette | |
 | `wallpaper-film-grain` | Old film: grain, flicker, gate jitter, scratches, vignette, faded grade | `iNoise24b256`, `iRandom`, `iRandom2D` |
 | `wallpaper-light-leaks` | Warm light leaks drifting along the edges, soft bloom | `iNoise8b256` |
+| `wallpaper-sparkles` | Star-shaped glints that flash on the bright parts of the wallpaper, tinted by it | |
 | `wallpaper-lens-flare` | Lens flare with rays, halo and ghosts; drag the light with the left button | `iMouse`, `iNoise8b256` |
 | `wallpaper-chromatic` | Pulsing chromatic aberration, scanlines, rolling band | |
 | `wallpaper-glitch` | Short glitch bursts: sliding bands, RGB split, blocky noise | `iNoise8b256`, `iNoise24b256` |
