@@ -1,4 +1,4 @@
-const cacheName = "timelapse-static-v1";
+const cacheName = "timelapse-static-v2";
 const appPath = "/timelapse";
 const assets = [
   `${appPath}/`,
