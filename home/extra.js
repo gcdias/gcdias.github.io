@@ -16,6 +16,7 @@ const extra_data = {
     "gcdias": [
       { "url": "https://gcdias.github.io/tnk/", "icon": "https://gcdias.github.io/tnk/icon.svg", "name": "TN\"K"},
       { "url": "https://gcdias.github.io/audio-rec/", "icon": "https://gcdias.github.io/audio-rec/icon.svg", "name": "AudioRec", "background": "#111"},
+      { "url": "https://gcdias.github.io/recorder/", "icon": "https://gcdias.github.io/recorder/icon.svg", "name": "Recorder", "background": "#000"},
       { "url": "https://gcdias.github.io/colorpic/", "icon": "https://gcdias.github.io/colorpic/icon.svg", "name": "ColorPic", "background": "#111"},
       { "url": "https://gcdias.github.io/timelapse/", "icon": "https://gcdias.github.io/timelapse/icon.svg", "name": "Timelapse", "background": "#000"},
       { "url": "https://gcdias.github.io/cnote/", "icon": "https://gcdias.github.io/cnote/icon.svg", "name": "CNote"},

@@ -1,4 +1,4 @@
-const staticApp = "home-static-v2"
+const staticApp = "home-static-v3"
 const assetsApp = [
   "/home/",
   "/home/index.html",
