@@ -163,7 +163,7 @@ update-gc-extensions(){
     while [ -n "$1" ]; do
         if [[ " ${dext[@]} " =~ " ${1} " ]]; then
             t="/tmp/${1}.zip"
-            wget -qO "$t" "https://gcdias.github.io/gnome-extensions/${1}-latest.zip" && gnome-extensions install "$t" --force && rm "$t"
+            wget -qO "$t" "https://gcdias.github.io/gnome-extensions/${1}-latest.zip" && gnome-extensions install "$t" --force && rm "$t" && "Extension ${1} updated."
         fi
         shift
     done
