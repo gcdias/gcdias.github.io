@@ -2431,16 +2431,40 @@ StScrollBar>.hhandle:active {
   background-color: st-mix(-st-accent-color, rgba(250, 250, 251, 0.13), -st-sat1);
 }
 
+/* Dash to Dock customizations */
+/* Show Apps button: app grid open, hover, keyboard focus */
 #dashtodockContainer #dash .dash-item-container .overview-tile:hover .overview-icon,
 #dashtodockContainer #dash .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer #dash .dash-item-container .show-apps:checked .overview-icon,
 #dashtodockContainer #dash .dash-item-container .show-apps:hover .overview-icon,
 #dashtodockContainer #dash .dash-item-container .show-apps:focus .overview-icon {
-    background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.25), -st-sat1);
+    background-color: st-mix(-st-accent-color, rgba(250, 250, 251, 0.45), -st-sat1);
     border-radius: 99px;
 }
 
 /* app whose window is currently active */
 #dashtodockContainer #dash .dash-item-container .overview-tile.focused .overview-icon {
-    background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.15), -st-sat1);
+    background-color: st-mix(-st-accent-color, rgba(250, 250, 251, 0.25), -st-sat1);
     border-radius: 99px;
+}
+
+/* Overview grid (Activities) */
+/* groups (Utilities, System, PWA...) */
+#overviewGroup .app-folder {
+    background-color: st-mix(-st-accent-color, rgba(54, 54, 58, 0.45), -st-sat1);
+    border-radius: 36px;
+}
+
+/* single apps: shape only, no background until selected */
+#overviewGroup .overview-tile {
+    border-radius: 36px;
+}
+
+/* selected item, e.g. Settings (also groups) */
+#overviewGroup .overview-tile:hover,
+#overviewGroup .overview-tile:focus,
+#overviewGroup .overview-tile:selected,
+#overviewGroup .app-folder:hover,
+#overviewGroup .app-folder:focus {
+    background-color: st-mix(-st-accent-color, rgba(54, 54, 58, 0.45), -st-sat1);
 }
