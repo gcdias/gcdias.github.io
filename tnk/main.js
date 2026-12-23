@@ -1,13 +1,68 @@
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function() {
+  window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/tnk/serviceWorker.js")
-      .then(res => console.log("service worker registered"))
-      .catch(err => console.log("service worker not registered", err))
-  })
+      .register("/tnk/serviceWorker.js", { scope: "/tnk/" })
+      .then(() => console.log("service worker registered"))
+      .catch(err => console.log("service worker not registered", err));
+  });
 }
 
+// --- PWA install ------------------------------------------------------------
+// Chrome, Edge and Android fire beforeinstallprompt; Safari on iOS does not,
+// so there the menu item opens instructions instead.
+const pwa = {
+  deferredPrompt: null,
+  isStandalone: () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  isIos: () => /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  item: () => document.getElementById('abmi-install'),
+  updateItem: function(){
+    const item = this.item();
+    if (item)
+      item.hidden = this.isStandalone() || !(this.deferredPrompt || this.isIos());
+  },
+  install: async function(){
+    if (this.deferredPrompt){
+      this.deferredPrompt.prompt();
+      await this.deferredPrompt.userChoice;
+      this.deferredPrompt = null;
+      this.updateItem();
+    } else if (this.isIos()){
+      showDialog('pan-install');
+    }
+  }
+};
 
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  pwa.deferredPrompt = e;
+  pwa.updateItem();
+});
+
+window.addEventListener('appinstalled', () => {
+  pwa.deferredPrompt = null;
+  pwa.updateItem();
+});
+
+// Drop the service worker's cached files and load the app again from the
+// server. Saved verses and settings in localStorage are kept.
+async function reloadFromSource(){
+  webStat.style.opacity = 1;
+  try {
+    if (window.caches){
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(k => k.startsWith('tnk-')).map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator){
+      const reg = await navigator.serviceWorker.getRegistration('/tnk/');
+      if (reg)
+        await reg.update();
+    }
+  } catch (err) {
+    console.log('reload from source', err);
+  }
+  window.location.reload();
+}
 
 const tnk = {
   sefer: 0,
@@ -631,15 +686,41 @@ searchPanel.init();
 const appBarMenuButton = document.getElementById('app-bar-menu-button');
 const dropdown = document.getElementById('app-bar-menu');
 
+function setMenu(open){
+  dropdown.classList.toggle('show', open);
+  appBarMenuButton.setAttribute('aria-expanded', open);
+}
+
 appBarMenuButton.addEventListener('click', () => {
-  dropdown.classList.toggle('show');
+  setMenu(!dropdown.classList.contains('show'));
+});
+
+const menuActions = {
+  'abmi-refresh': refreshEntry,
+  'abmi-reload': reloadFromSource,
+  'abmi-install': () => pwa.install(),
+  'abmi-settings': settings,
+  'abmi-about': about
+};
+Object.entries(menuActions).forEach(([id, action]) => {
+  document.getElementById(id).addEventListener('click', () => {
+    setMenu(false);
+    action();
+  });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape')
+    setMenu(false);
 });
 
 // Close dropdown when clicking outside
 document.addEventListener('click', (event) => {
-  if (!appBarMenuButton.contains(event.target))
-    dropdown.classList.remove('show');
+  if (!appBarMenuButton.contains(event.target) && !dropdown.contains(event.target))
+    setMenu(false);
   if (!document.getElementById("app-bar-menu-side").contains(event.target)){
     closeNav();
   }
 });
+
+pwa.updateItem();

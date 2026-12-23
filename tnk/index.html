@@ -8,7 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#222222">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="style.css?v=251011b">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="apple-mobile-web-app-title" content="TN&quot;K">
+  <title>TN"K</title>
+  <link rel="stylesheet" href="style.css?v=261223">
   <!--<script src="https://unpkg.com/kosher-zmanim/dist/kosher-zmanim.min.js"></script>-->
   <script src="kblh.js"></script>
 </head>
@@ -19,10 +23,14 @@
   <div class="app-bar">
     <div class="icons"><span id="app-bar-menu-side" class="icon" onclick="openNav()">☰</span></div>
     <div id="verse2" class="title">TN"K app</div>
-    <div class="icons"><span class="icon" id="app-bar-menu-button">&vellip;</span></div>
-    <div class="dropdown" id="app-bar-menu">
-      <div id="abmi-settings">Settings</div>
-      <div id="abmi-refresh" onclick="refreshEntry()">Refresh</div>
+    <div class="icons"><span class="icon" id="app-bar-menu-button" role="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu">&vellip;</span></div>
+    <div class="dropdown" id="app-bar-menu" role="menu">
+      <button type="button" role="menuitem" id="abmi-refresh"><span class="mi-icon">⟳</span>Refresh verse</button>
+      <button type="button" role="menuitem" id="abmi-reload"><span class="mi-icon">⤓</span>Reload from source</button>
+      <button type="button" role="menuitem" id="abmi-install" hidden><span class="mi-icon">⊕</span>Install app</button>
+      <hr>
+      <button type="button" role="menuitem" id="abmi-settings"><span class="mi-icon">⚙</span>Settings</button>
+      <button type="button" role="menuitem" id="abmi-about"><span class="mi-icon">ⓘ</span>About</button>
     </div>
   </div>
   <!-- Side Nav -->
@@ -73,11 +81,15 @@
     <div id="pan-matrix-body"></div>
     <button class="pan-dismiss btn-center" onclick='closeDialog("pan-matrix");'>dismiss</button>
   </div>
+  <div id="pan-install" class="panel">
+    <div class="about-text">To install on iPhone or iPad: tap <b>Share</b> <span aria-hidden="true">⎋</span>, then <b>Add to Home Screen</b>.</div>
+    <button class="pan-dismiss btn-center" onclick='closeDialog("pan-install");'>dismiss</button>
+  </div>
   <div id="pan-about" class="panel">
-    
+
     <div class="about-text">Powered by Sefaria.org and TorahCalc.com</div>
     <button class="pan-dismiss btn-center" onclick='closeDialog("pan-about");'>dismiss</button>
   </div>
-  <script type="text/javascript" src="main.js?v=260710"></script>
+  <script type="text/javascript" src="main.js?v=261223"></script>
 </body>
 </html>

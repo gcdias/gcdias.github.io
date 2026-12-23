@@ -8,6 +8,7 @@
   --fade-border: light-dark(#1112,#fff2);
   --fade-cell:   light-dark(#1111,#fff1);
   --accent-cell: light-dark(#07ba,#07b);
+  --menu-bg:     light-dark(#f8f8f8f0,#2a2a2af0);
 }
 
 @font-face {
@@ -106,39 +107,81 @@ body {
   gap: 16px;
 }
 
-#app-bar-menu {
-  position: absolute;  
-  top: 48px;
-  right: 0;
-  padding: 12px;
-  font-size: 16px;
-  background: var(--bar-bg);
-  z-index: 2;
-}
-
+/* App bar menu */
 .dropdown {
-  display: none;
   position: absolute;
-  top: 40px;
-  right: 0;
-  color: var(--bar-bg);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.dropdown div {
-  display: block;
-  padding: 10px 20px;
-  text-decoration: none;
-  color: var(--main-fg);
-}
-
-.dropdown div:hover {
-  color: var(--accent);
+  top: 52px;
+  right: 8px;
+  z-index: 5;
+  min-width: 220px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  background: var(--menu-bg);
+  border: 1px solid var(--fade-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #0006, 0 2px 6px #0003;
+  backdrop-filter: blur(12px);
+  transform-origin: top right;
+  transform: scale(0.92) translateY(-6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s;
 }
 
 .dropdown.show {
-  display: block;
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--main-fg);
+  font: 15px/1.2 Arial, sans-serif;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dropdown button[hidden] {
+  display: none;
+}
+
+.dropdown button:hover,
+.dropdown button:focus-visible {
+  background: var(--fade-cell);
+  color: var(--accent);
+}
+
+.dropdown button:active {
+  background: var(--fade-border);
+}
+
+.dropdown .mi-icon {
+  width: 20px;
+  font-size: 17px;
+  text-align: center;
+  color: var(--fade-fg);
+}
+
+.dropdown button:hover .mi-icon {
+  color: var(--accent);
+}
+
+.dropdown hr {
+  width: calc(100% - 16px);
+  margin: 4px 8px;
+  border: none;
+  border-top: 1px solid var(--fade-border);
 }
 
 #web-stat {
