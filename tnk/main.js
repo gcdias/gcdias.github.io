@@ -1,68 +1,13 @@
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
+  window.addEventListener("load", function() {
     navigator.serviceWorker
-      .register("/tnk/serviceWorker.js", { scope: "/tnk/" })
-      .then(() => console.log("service worker registered"))
-      .catch(err => console.log("service worker not registered", err));
-  });
+      .register("/tnk/serviceWorker.js")
+      .then(res => console.log("service worker registered"))
+      .catch(err => console.log("service worker not registered", err))
+  })
 }
 
-// --- PWA install ------------------------------------------------------------
-// Chrome, Edge and Android fire beforeinstallprompt; Safari on iOS does not,
-// so there the menu item opens instructions instead.
-const pwa = {
-  deferredPrompt: null,
-  isStandalone: () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
-  isIos: () => /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
-  item: () => document.getElementById('abmi-install'),
-  updateItem: function(){
-    const item = this.item();
-    if (item)
-      item.hidden = this.isStandalone() || !(this.deferredPrompt || this.isIos());
-  },
-  install: async function(){
-    if (this.deferredPrompt){
-      this.deferredPrompt.prompt();
-      await this.deferredPrompt.userChoice;
-      this.deferredPrompt = null;
-      this.updateItem();
-    } else if (this.isIos()){
-      showDialog('pan-install');
-    }
-  }
-};
 
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  pwa.deferredPrompt = e;
-  pwa.updateItem();
-});
-
-window.addEventListener('appinstalled', () => {
-  pwa.deferredPrompt = null;
-  pwa.updateItem();
-});
-
-// Drop the service worker's cached files and load the app again from the
-// server. Saved verses and settings in localStorage are kept.
-async function reloadFromSource(){
-  webStat.style.opacity = 1;
-  try {
-    if (window.caches){
-      const keys = await caches.keys();
-      await Promise.all(keys.filter(k => k.startsWith('tnk-')).map(k => caches.delete(k)));
-    }
-    if ('serviceWorker' in navigator){
-      const reg = await navigator.serviceWorker.getRegistration('/tnk/');
-      if (reg)
-        await reg.update();
-    }
-  } catch (err) {
-    console.log('reload from source', err);
-  }
-  window.location.reload();
-}
 
 const tnk = {
   sefer: 0,
@@ -276,6 +221,32 @@ const zmanim = {
   elevation: 0,
   data: {},
   parsha: 'Bereshit',
+  // menu label -> torahcalc.com field, in chronological order
+  navGroups: {
+    'Morning': [
+      ['Alot (16.1°)', 'alos16Point1'],
+      ['Alot (72 min)', 'alos72'],
+      ['Misheyakir', 'misheyakir'],
+      ['Misheyakir Machmir', 'misheyakirMachmir'],
+      ['Netz (sunrise)', 'sunrise'],
+      ['Sof Zman Shema (MGA)', 'sofZmanShmaMGA'],
+      ['Sof Zman Shema (GRA)', 'sofZmanShmaGRA'],
+      ['Sof Zman Tefila (MGA)', 'sofZmanTefillaMGA'],
+      ['Sof Zman Tefila (GRA)', 'sofZmanTefillaGRA']
+    ],
+    'Afternoon': [
+      ['Chatzot', 'chatzos'],
+      ['Mincha Gedola', 'minchaGedola'],
+      ['Mincha Ketana', 'minchaKetana'],
+      ['Plag HaMincha', 'plagHamincha']
+    ],
+    'Evening': [
+      ['Shkia (sunset)', 'sunset'],
+      ['Tzeit (3 medium stars)', 'tzeis3MediumStars'],
+      ['Tzeit (3 small stars)', 'tzeis3Stars'],
+      ['Tzeit (72 min)', 'tzeis72']
+    ]
+  },
   loadCache: function(){
     this.latitude = localCache.zman.lat || 0;
     this.longitude = localCache.zman.lng || 0;
@@ -294,10 +265,10 @@ const zmanim = {
         console.dir(j);
         if (j.events){
           j.events.forEach((ev) => {
-            if (ev.includes('Parashat'))
+            if (ev.includes('Parashat')){
               zmanim.parsha = ev.replace('Parashat ','').trim();
               navToParsha(zmanim.parsha);
-              zmanim.addNavZmanim('nav-zmanim',j);
+            }
           })
         }
         zmanim.heb_day = j['hd'];
@@ -319,6 +290,7 @@ const zmanim = {
       zmanim.data = j;
       console.dir(j);
       zmanim.timezone = j.data.timezone;
+      zmanim.addNavZmanim('nav-zmanim');
       zmanim.queryHebCal(new Date(), new Date(j.data.zmanim.sunset.time), callback);
     });
   },
@@ -334,17 +306,30 @@ const zmanim = {
   getHebrewDate: function(){
     return `${this.heb_day} ${this.heb_month} ${this.heb_year}`;
   },
-  addNavZmanim: function(id, json){
-    const d = document.getElementById(id);
-    d.innerHTML = this.getZmanimHtml('Alot','alos72') 
-      + this.getZmanimHtml('Chatzot','chatzos')
-      + this.getZmanimHtml('Tzeit', 'tzeis72');
+  addNavZmanim: function(id){
+    const z = zmanim.data.data && zmanim.data.data.zmanim;
+    if (!z)
+      return;
+    // some zmanim do not occur at high latitudes
+    const has = ([, field]) => z[field] && z[field].time;
+    const now = Date.now();
+    const next = Object.values(this.navGroups).flat().filter(has)
+      .map(([, field]) => field)
+      .filter(field => new Date(z[field].time) > now)
+      .sort((a, b) => new Date(z[a].time) - new Date(z[b].time))[0];
+    let html = '';
+    for (const [group, items] of Object.entries(this.navGroups)){
+      const rows = items.filter(has)
+        .map(([name, field]) => this.getZmanimHtml(name, z[field].time, field === next));
+      if (rows.length)
+        html += `<div class="zm-group">${group}</div>${rows.join('')}`;
+    }
+    document.getElementById(id).innerHTML = html;
   },
-  getZmanimHtml: function(name, field){
-    const d = new Date(zmanim.data.data.zmanim[field].time);
-    return `<span class='zm'>${name}: ${d.toTimeString().split(' ')[0]}</span>`;
+  getZmanimHtml: function(name, time, isNext){
+    // ISO time carries the local offset of the location: show its HH:MM:SS as is
+    return `<div class="zm${isNext ? ' zm-next' : ''}"><span>${name}</span><span class="zm-time">${time.substring(11,19)}</span></div>`;
   }
-  
 }
 
 const searchPanel = {
@@ -607,12 +592,18 @@ function settings(){
 
 }
 
+function setNavOpen(open) {
+  document.getElementById('mySidenav').classList.toggle('open', open);
+  document.getElementById('nav-scrim').classList.toggle('open', open);
+}
+
 function openNav() {
-  document.getElementById("mySidenav").style.width = "250px";
+  zmanim.addNavZmanim('nav-zmanim'); // update the highlighted next zman
+  setNavOpen(true);
 }
 
 function closeNav() {
-  document.getElementById("mySidenav").style.width = "0";
+  setNavOpen(false);
 }
 
 
@@ -638,10 +629,10 @@ refresh();
 zmanim.refresh(() => {  
   const m = zmanim.getHebrewDate();
   const parsha = document.getElementById('parsha-hashavua');
-  parsha.value = zmanim.parsha;
-  parsha.innerHTML = `${zmanim.parsha}<br><span class='text-s'>${m}</span>`;
+  document.getElementById('parsha-name').innerText = zmanim.parsha;
+  document.getElementById('parsha-date').innerText = m;
   parsha.addEventListener('click',() => {
-    navToParsha(i);
+    navToParsha(zmanim.parsha);
     closeNav();
   });
 });
@@ -686,41 +677,22 @@ searchPanel.init();
 const appBarMenuButton = document.getElementById('app-bar-menu-button');
 const dropdown = document.getElementById('app-bar-menu');
 
-function setMenu(open){
-  dropdown.classList.toggle('show', open);
-  appBarMenuButton.setAttribute('aria-expanded', open);
-}
-
 appBarMenuButton.addEventListener('click', () => {
-  setMenu(!dropdown.classList.contains('show'));
-});
-
-const menuActions = {
-  'abmi-refresh': refreshEntry,
-  'abmi-reload': reloadFromSource,
-  'abmi-install': () => pwa.install(),
-  'abmi-settings': settings,
-  'abmi-about': about
-};
-Object.entries(menuActions).forEach(([id, action]) => {
-  document.getElementById(id).addEventListener('click', () => {
-    setMenu(false);
-    action();
-  });
-});
-
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape')
-    setMenu(false);
+  dropdown.classList.toggle('show');
 });
 
 // Close dropdown when clicking outside
 document.addEventListener('click', (event) => {
-  if (!appBarMenuButton.contains(event.target) && !dropdown.contains(event.target))
-    setMenu(false);
-  if (!document.getElementById("app-bar-menu-side").contains(event.target)){
+  if (!appBarMenuButton.contains(event.target))
+    dropdown.classList.remove('show');
+  // keep the drawer open while expanding or reading the zmanim
+  const inNav = document.getElementById('mySidenav').contains(event.target) && !event.target.closest('a');
+  if (!inNav && !document.getElementById("app-bar-menu-side").contains(event.target)){
     closeNav();
   }
 });
 
-pwa.updateItem();
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape')
+    closeNav();
+});

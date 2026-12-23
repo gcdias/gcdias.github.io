@@ -8,10 +8,6 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#222222">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
-  <meta name="apple-mobile-web-app-title" content="TN&quot;K">
-  <title>TN"K</title>
   <link rel="stylesheet" href="style.css?v=261223">
   <!--<script src="https://unpkg.com/kosher-zmanim/dist/kosher-zmanim.min.js"></script>-->
   <script src="kblh.js"></script>
@@ -23,28 +19,44 @@
   <div class="app-bar">
     <div class="icons"><span id="app-bar-menu-side" class="icon" onclick="openNav()">☰</span></div>
     <div id="verse2" class="title">TN"K app</div>
-    <div class="icons"><span class="icon" id="app-bar-menu-button" role="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu">&vellip;</span></div>
-    <div class="dropdown" id="app-bar-menu" role="menu">
-      <button type="button" role="menuitem" id="abmi-refresh"><span class="mi-icon">⟳</span>Refresh verse</button>
-      <button type="button" role="menuitem" id="abmi-reload"><span class="mi-icon">⤓</span>Reload from source</button>
-      <button type="button" role="menuitem" id="abmi-install" hidden><span class="mi-icon">⊕</span>Install app</button>
-      <hr>
-      <button type="button" role="menuitem" id="abmi-settings"><span class="mi-icon">⚙</span>Settings</button>
-      <button type="button" role="menuitem" id="abmi-about"><span class="mi-icon">ⓘ</span>About</button>
+    <div class="icons"><span class="icon" id="app-bar-menu-button">&vellip;</span></div>
+    <div class="dropdown" id="app-bar-menu">
+      <div id="abmi-settings">Settings</div>
+      <div id="abmi-refresh" onclick="refreshEntry()">Refresh</div>
     </div>
   </div>
-  <!-- Side Nav -->
-  <div id="mySidenav" class="sidenav">
-    <a href="javascript:void(0)" class="closebtn" onclick="closeNav()">&times;</a>
-    <a href="javascript:void(0)" id="parsha-hashavua">Parshat Hashavua</a>
+  <!-- Side Nav (Material navigation drawer) -->
+  <div id="nav-scrim"></div>
+  <nav id="mySidenav" class="sidenav" aria-label="Main menu">
+    <div class="nav-header">TN"K app</div>
+    <a href="javascript:void(0)" id="parsha-hashavua" class="nav-item nav-item-tonal">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+      <span class="nav-label"><span id="parsha-name">Parshat Hashavua</span><span id="parsha-date" class="nav-sub"></span></span>
+    </a>
     <details class="nav-details">
-      <summary>Zmanim</summary>
-      <div id="nav-zmanim"></div>
+      <summary class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+        <span class="nav-label">Zmanim</span>
+        <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+      </summary>
+      <div id="nav-zmanim"><p class="nav-hint">Zmanim need location access and a connection.</p></div>
     </details>
-    <a href="https://www.unityzohar.com/unity-zohar">Unity Zohar</a>
-    <a href="https://www.sefaria.org/Genesis.1?lang=bi&with=Translations&lang2=en" id="href-sefaria">Sefaria.org</a>
-    <a href="javascript:void(0)" onclick="about()">About</a>
-  </div>
+    <hr class="nav-divider">
+    <div class="nav-section">Links</div>
+    <a class="nav-item" href="https://www.unityzohar.com/unity-zohar">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+      <span class="nav-label">Unity Zohar</span>
+    </a>
+    <a class="nav-item" href="https://www.sefaria.org/Genesis.1?lang=bi&with=Translations&lang2=en" id="href-sefaria">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+      <span class="nav-label">Sefaria.org</span>
+    </a>
+    <hr class="nav-divider">
+    <a class="nav-item" href="javascript:void(0)" onclick="about()">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+      <span class="nav-label">About</span>
+    </a>
+  </nav>
   <!-- Navigation Bar -->
   <div class="nav-bar">
     <div class="a" id="nav-home">Home</div>
@@ -81,12 +93,8 @@
     <div id="pan-matrix-body"></div>
     <button class="pan-dismiss btn-center" onclick='closeDialog("pan-matrix");'>dismiss</button>
   </div>
-  <div id="pan-install" class="panel">
-    <div class="about-text">To install on iPhone or iPad: tap <b>Share</b> <span aria-hidden="true">⎋</span>, then <b>Add to Home Screen</b>.</div>
-    <button class="pan-dismiss btn-center" onclick='closeDialog("pan-install");'>dismiss</button>
-  </div>
   <div id="pan-about" class="panel">
-
+    
     <div class="about-text">Powered by Sefaria.org and TorahCalc.com</div>
     <button class="pan-dismiss btn-center" onclick='closeDialog("pan-about");'>dismiss</button>
   </div>
