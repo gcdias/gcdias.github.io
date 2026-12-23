@@ -7,6 +7,8 @@
   --bar-bg:  light-dark(#ddd,#222);
   --fade-border: light-dark(#1112,#fff2);
   --fade-cell:   light-dark(#1111,#fff1);
+  --md-container:    light-dark(#cfe5ff,#004a77);
+  --md-on-container: light-dark(#001d34,#cfe5ff);
   --accent-cell: light-dark(#07ba,#07b);
 }
 
@@ -44,8 +46,6 @@ body {
   --md-on-surface:   light-dark(#1a1c1e,#e2e2e6);
   --md-on-variant:   light-dark(#43474e,#c3c7cf);
   --md-outline:      light-dark(#c3c7cf,#43474e);
-  --md-container:    light-dark(#cfe5ff,#004a77);
-  --md-on-container: light-dark(#001d34,#cfe5ff);
   position: fixed;
   top: 0;
   left: 0;
@@ -220,6 +220,19 @@ body {
 .app-bar .title {
   font-size: 20px;
   font-weight: bold;
+}
+
+.app-bar .title {
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+#bar-ref {
+  font-size: 12px;
+  font-weight: normal;
+  opacity: 0.75;
 }
 
 /* Icon Styling */
@@ -414,27 +427,86 @@ body {
   padding: 18px 42px;
 }
 
-.pasuk-nav {
-  position: static;
-  margin: 2px;
-  color: var(--fade-border);
-  font-size: 48px;
-  font-weight: bold;
-  outline: none;
-  text-align: center;
+.pasuk-nav, .button-nav {
   display: flex;
   align-items: center;
   justify-content: center;
-  &:hover {
-    background: var(--fade-border);
-    cursor: pointer;
-  }
+  flex: none;
+  border: 0;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s, border-radius 0.2s;
 }
 
+.pasuk-nav svg, .button-nav svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.pasuk-nav:focus-visible, .button-nav:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* arrows beside the verse: icon buttons */
+.pasuk-nav {
+  width: 40px;
+  height: 40px;
+  margin: 4px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--fade-fg);
+}
+
+.pasuk-nav:hover { background: var(--fade-border); }
+
+/* next / prev: connected tonal buttons */
 #nav-buttons {
   position: fixed;
   bottom: 72px;
-  right: 1vw;
+  right: 16px;
+  display: flex;
+  gap: 2px;
+}
+
+.button-nav {
+  gap: 4px;
+  height: 48px;
+  margin: 0;
+  background: var(--md-container);
+  color: var(--md-on-container);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+#nav-next {
+  padding: 0 16px 0 12px;
+  border-radius: 24px 6px 6px 24px;
+}
+
+#nav-prev {
+  padding: 0 12px 0 16px;
+  border-radius: 6px 24px 24px 6px;
+}
+
+.button-nav:hover { background: color-mix(in srgb, var(--md-container), var(--md-on-container) 8%); }
+#nav-buttons .button-nav:active {
+  background: color-mix(in srgb, var(--md-container), var(--md-on-container) 14%);
+  border-radius: 24px;
+}
+
+/* touch: verses are swiped, so the text gets the room of the side arrows */
+@media (hover: none) and (pointer: coarse) {
+  .pasuk-nav { display: none; }
+  .heb-text { padding-left: 24px; padding-right: 24px; }
+}
+
+/* horizontal swipes belong to verse navigation */
+html, body {
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: none;
 }
 
 .zm {
@@ -451,7 +523,7 @@ body {
   margin: 0;
   padding: 16px;
   border-radius: 8px;;
-  background: #202020f8;
+  background: var(--bar-bg);
   z-index: 4;
 }
 
@@ -584,18 +656,6 @@ button,input,select {
   font-size: 13px;
   margin: 8px;
   color: var(--main-fg);
-}
-
-.button-nav {
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  margin: 0;
-  border-radius: 50%;
-  font-weight: normal;
-  &:hover{
-    font-weight: bold;
-  }
 }
 
 .btn-center {

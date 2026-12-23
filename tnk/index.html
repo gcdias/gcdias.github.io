@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#222222">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="style.css?v=261223">
+  <link rel="stylesheet" href="style.css?v=261223b">
   <!--<script src="https://unpkg.com/kosher-zmanim/dist/kosher-zmanim.min.js"></script>-->
   <script src="kblh.js"></script>
 </head>
@@ -18,11 +18,13 @@
   <div id="web-stat">●</div>
   <div class="app-bar">
     <div class="icons"><span id="app-bar-menu-side" class="icon" onclick="openNav()">☰</span></div>
-    <div id="verse2" class="title">TN"K app</div>
+    <div id="verse2" class="title"><div id="bar-parsha">TN"K app</div><div id="bar-ref"></div></div>
     <div class="icons"><span class="icon" id="app-bar-menu-button">&vellip;</span></div>
     <div class="dropdown" id="app-bar-menu">
       <div id="abmi-settings">Settings</div>
       <div id="abmi-refresh" onclick="refreshEntry()">Refresh</div>
+      <div id="abmi-reload" onclick="reloadFromSource()">Reload from source</div>
+      <div id="abmi-install" onclick="installPwa()">Install app</div>
     </div>
   </div>
   <!-- Side Nav (Material navigation drawer) -->
@@ -65,9 +67,9 @@
   </div>
   <div id="container">
     <div id="heb-row">
-      <div class="pasuk-nav" id="pasuk-next">&lt;</div>
+      <button class="pasuk-nav" id="pasuk-next" aria-label="Next verse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
       <div id="heb-content" class='heb-text'></div>
-      <div class="pasuk-nav" id="pasuk-prev">&gt;</div>
+      <button class="pasuk-nav" id="pasuk-prev" aria-label="Previous verse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
     </div>
     <div id="pasuk-ref">reference</div>
     <div id="eng-content"></div>
@@ -76,8 +78,8 @@
     <div id="matrix"></div>
   </div>
   <div id="nav-buttons">
-    <button class="button-nav" id="nav-next">next</button>
-    <button class="button-nav" id="nav-prev">prev</button>
+    <button class="button-nav" id="nav-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>Next</button>
+    <button class="button-nav" id="nav-prev">Prev<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
   </div>
   <div id="pan-search" class="panel">
     <fieldset class="fs-search"><legend>Parsha</legend><select id="sel-parsha" class="sel-search"></select></fieldset>
@@ -93,11 +95,15 @@
     <div id="pan-matrix-body"></div>
     <button class="pan-dismiss btn-center" onclick='closeDialog("pan-matrix");'>dismiss</button>
   </div>
+  <div id="pan-message" class="panel">
+    <div id="pan-message-text" class="about-text"></div>
+    <button class="pan-dismiss btn-center" onclick='closeDialog("pan-message");'>dismiss</button>
+  </div>
   <div id="pan-about" class="panel">
     
     <div class="about-text">Powered by Sefaria.org and TorahCalc.com</div>
     <button class="pan-dismiss btn-center" onclick='closeDialog("pan-about");'>dismiss</button>
   </div>
-  <script type="text/javascript" src="main.js?v=261223"></script>
+  <script type="text/javascript" src="main.js?v=261223b"></script>
 </body>
 </html>
