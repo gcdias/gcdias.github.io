@@ -8,6 +8,12 @@ if ("serviceWorker" in navigator) {
 
 const SHADER_ID = 'shader2';
 let installPrompt = null;
+const installButton = document.getElementById("installApp");
+
+if (window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone) {
+  if (installButton) installButton.hidden = true;
+}
 
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
@@ -23,11 +29,20 @@ window.addEventListener("appinstalled", () => {
 })
 
 async function installApp(){
-  if (!installPrompt) return;
-  installPrompt.prompt();
-  await installPrompt.userChoice;
-  installPrompt = null;
-  document.getElementById("installApp").hidden = true;
+  if (installPrompt) {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    document.getElementById("installApp").hidden = true;
+    return;
+  }
+
+  if (window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone) {
+    alert("Home is already installed.");
+  } else {
+    alert("To install Home, open your browser menu and choose \"Install app\" or \"Add to Home screen\".");
+  }
 }
 
 const useIcons = true;
@@ -138,16 +153,44 @@ function backGlsl(){
   });
 }
 
-function reload(){
-  fetch(window.location.href, { cache: 'reload' })
-    .then(() => location.reload());
+async function reloadFromSource(){
+  ui.showSetup(false);
+  config.show = false;
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration("/home/");
+      if (registration) await registration.update();
+    }
+    if ("caches" in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(
+        cacheNames
+          .filter(name => name.startsWith("home-static-"))
+          .map(name => caches.delete(name))
+      );
+    }
+    const response = await fetch(window.location.href, { cache: "reload" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    window.location.reload();
+  } catch (error) {
+    console.error("Could not reload Home from source:", error);
+    alert("Could not reload from source. Check your connection and try again.");
+  }
 }
 
-function clearCache(){
+async function clearCache(){
   config.show = false;
   ui.showSetup(false);
   localStorage.clear();
-  populate(data);
+  if ("caches" in window) {
+    const cacheNames = await caches.keys();
+    await Promise.all(
+      cacheNames
+        .filter(name => name.startsWith("home-static-"))
+        .map(name => caches.delete(name))
+    );
+  }
+  window.location.reload();
 }
 
 function populate(data){

@@ -1,4 +1,4 @@
-const staticApp = "home-static-v3"
+const staticApp = "home-static-v4"
 const assetsApp = [
   "/home/",
   "/home/index.html",
@@ -8,6 +8,8 @@ const assetsApp = [
   "/home/extra.js",
   "/home/site.webmanifest",
   "/home/icon.svg",
+  "/home/icons/icon-192.png",
+  "/home/icons/icon-512.png",
   "/common/glcanvas.js"
 ]
 
@@ -39,15 +41,20 @@ self.addEventListener("fetch", fetchEvent => {
   if (url.origin !== self.location.origin) return
 
   fetchEvent.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached
-      return fetch(request).then(response => {
-        if (response.ok) {
-          const copy = response.clone()
-          caches.open(staticApp).then(cache => cache.put(request, copy))
+    fetch(request).then(response => {
+      if (response.ok) {
+        const copy = response.clone()
+        caches.open(staticApp).then(cache => cache.put(request, copy))
+      }
+      return response
+    }).catch(() =>
+      caches.match(request).then(cached => {
+        if (cached) return cached
+        if (request.mode === "navigate") {
+          return caches.match("/home/index.html")
         }
-        return response
+        return Promise.reject(new Error("Offline and no cached response"))
       })
-    })
+    )
   )
 })

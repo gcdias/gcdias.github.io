@@ -11,7 +11,8 @@
   <meta name="theme-color" content="#222222">
   <link rel="manifest" href="site.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?build=250111">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css?build=261223">
 </head>
 <script id="shader1" type="x-shader/x-fragment">
   uniform vec2  iResolution;
@@ -45,15 +46,15 @@
       <div class="s-item" onclick="clearCache()">Clear cache</div>
       <div class="s-item" onclick="backCamera()">Background Camera</div>
       <div class="s-item" onclick="backGlsl()">Background glsl</div>
-      <div class="s-item" onclick="reload()">Reload</div>
+      <div class="s-item" onclick="reloadFromSource()">Reload from source</div>
       <div class="s-item" onclick="ui.toggleTheme()">Toggle Theme</div>
-      <div class="s-item" id="installApp" onclick="installApp()" hidden>Install app</div>
+      <div class="s-item" id="installApp" onclick="installApp()">Install PWA</div>
     </div>
   </div>
   <div id="setupBtn" onclick="toggleView()"></div>
   <script src="../common/glcanvas.js?v=250126"></script>
   <script type="text/javascript" src="data.js?v=251108b"></script>
   <script type="text/javascript" src="extra.js?v=261213a"></script>
-  <script type="text/javascript" src="main.js?v=251108b"></script>
+  <script type="text/javascript" src="main.js?v=261223"></script>
 </body>
 </html>
