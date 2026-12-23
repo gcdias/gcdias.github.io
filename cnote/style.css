@@ -158,6 +158,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 @media (max-width: 760px) {
   .topbar { min-height: 64px; padding: 0 14px; }
   .privacy-label { display: none; }
+  .brand > span:last-child { display: none; }
   .workspace { min-height: calc(100vh - 64px); grid-template-columns: 1fr; }
   .sidebar { display: none; }
   .editor { min-height: calc(100vh - 64px); grid-template-rows: 48px minmax(0, 1fr) 34px; }
@@ -165,7 +166,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   .note-content { padding: 22px 18px; font-size: 15px; }
   .editor-footer { padding: 0 16px; }
   .menu { top: 56px; right: 14px; }
-  #open-note { display: none; }
   .topbar-actions { gap: 7px; }
   .button { padding: 0 10px; }
 }
