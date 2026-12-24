@@ -1,0 +1,37 @@
+{
+  "name": "FileView",
+  "short_name": "FileView",
+  "description": "Browse and inspect files: preview, metadata and hex. Files are read on the device and never uploaded.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#111111",
+  "background_color": "#111111",
+  "categories": ["utilities", "developer"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "files", "accept": ["*/*"] }] }
+  },
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "image/*": [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"],
+        "audio/*": [".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a"],
+        "application/zip": [".zip", ".jar", ".apk"],
+        "font/ttf": [".ttf", ".otf"],
+        "application/octet-stream": [".bin", ".dat"]
+      }
+    }
+  ]
+}

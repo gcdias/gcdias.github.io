@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FileView</title>
+  <meta name="description" content="Browse and inspect files: preview, metadata and hex. Files are read on the device and never uploaded.">
+  <meta name="theme-color" content="#111111">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FileView">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 12.5h7M9 16.5h7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 19V5h6.5l2 2.5H21V19z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4"/><circle cx="15" cy="8.5" r="1.3"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5"/></symbol>
+    <symbol id="i-font" viewBox="0 0 24 24"><path d="m4 19 6.5-15h1L18 19M6.5 13.5h9M2.5 19h4M15 19h6"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v11M7.5 10l4.5 4.5L16.5 10M4 20h16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  </svg>
+
+  <div class="app" id="app" data-view="empty">
+    <header class="topbar">
+      <h1>FileView</h1>
+      <button class="btn has-files" id="openFiles" type="button" title="Open files (Ctrl+O)"><svg><use href="#i-file"/></svg><span>Open files</span></button>
+      <button class="btn has-files" id="openFolder" type="button" title="Open folder"><svg><use href="#i-folder"/></svg><span>Open folder</span></button>
+      <button class="btn" id="menuBtn" type="button" title="Menu"><svg><use href="#i-menu"/></svg><span>Menu</span></button>
+    </header>
+
+    <main class="empty" id="empty">
+      <img src="icon.svg" width="80" height="80" alt="">
+      <h2>Open something to inspect</h2>
+      <p>See a preview, the metadata and the raw bytes. Files are read on this device and never uploaded.</p>
+      <div class="cta">
+        <button class="btn primary" id="openFilesBig" type="button"><svg><use href="#i-file"/></svg><span>Open files</span></button>
+        <button class="btn second" id="openFolderBig" type="button"><svg><use href="#i-folder"/></svg><span>Open folder</span></button>
+      </div>
+      <p class="hint">or drop files or a folder anywhere on this page</p>
+    </main>
+
+    <div class="panes">
+      <section class="list-pane" aria-label="Files">
+        <nav class="crumbs" id="crumbs" aria-label="Folder path"></nav>
+        <div class="tools">
+          <input id="filter" type="search" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <select id="sort" aria-label="Sort by">
+            <option value="name">Name</option>
+            <option value="date">Newest</option>
+            <option value="size">Largest</option>
+          </select>
+        </div>
+        <ul class="list" id="list"></ul>
+        <p class="note" id="listNote" role="status"></p>
+      </section>
+
+      <section class="insp" id="insp" aria-label="Inspector">
+        <p class="note" id="pickNote">Select a file to inspect it.</p>
+        <div class="insp-body" id="inspBody" hidden>
+          <header class="insp-head">
+            <button class="btn icon" id="backBtn" type="button" aria-label="Back to the list"><svg><use href="#i-back"/></svg></button>
+            <div><h2 id="fileName"></h2><p id="fileSub"></p></div>
+          </header>
+          <div class="tabs" role="tablist" aria-label="Inspect">
+            <button type="button" role="tab" id="tab-preview" aria-controls="panel">Preview</button>
+            <button type="button" role="tab" id="tab-details" aria-controls="panel">Details</button>
+            <button type="button" role="tab" id="tab-hex" aria-controls="panel">Hex</button>
+          </div>
+          <div class="panel" id="panel" role="tabpanel" tabindex="0"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <dialog id="menu" aria-labelledby="menuTitle">
+    <div class="menu-head">
+      <h2 id="menuTitle">Menu</h2>
+      <button class="btn icon" id="menuClose" type="button" aria-label="Close menu"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="opt"><span>Theme</span>
+      <div class="seg" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      </div>
+    </div>
+    <hr>
+    <button class="action" id="shareBtn" type="button"><svg><use href="#i-share"/></svg><span>Share app<small>Send the link to FileView. Your files are not included.</small></span></button>
+    <button class="action" id="installBtn" type="button"><svg><use href="#i-install"/></svg><span>Install app<small id="installHint">Adds FileView to this device and works offline</small></span></button>
+    <button class="action" id="updateBtn" type="button"><svg><use href="#i-refresh"/></svg><span>Reload from source<small id="updateHint">Download the latest version of the app. Open files will close.</small></span></button>
+  </dialog>
+
+  <div class="drop" id="drop" hidden>Drop to open</div>
+  <div class="toast" id="toast" role="status"></div>
+  <input type="file" id="filesInput" multiple hidden>
+  <input type="file" id="folderInput" webkitdirectory hidden>
+  <script src="meta.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
