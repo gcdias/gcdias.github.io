@@ -1,4 +1,4 @@
-const CACHE = "tnk-v1"; // bump on each deploy
+const CACHE = "tnk-v3"; // bump on each deploy
 const ASSETS = [
   "./",
   "./index.html",

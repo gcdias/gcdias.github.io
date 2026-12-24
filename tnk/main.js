@@ -152,6 +152,22 @@ const tnk = {
       }
     }
   },
+  // parsha with the latest start at or before the current pasuk (on ties, the
+  // single parsha is listed before the combined one)
+  getParsha: function(){
+    const pos = (s, p, v) => s * 1e6 + p * 1e3 + v;
+    const here = pos(tnk.sefer, tnk.perek, tnk.pasuk);
+    let name = '', best = -1;
+    tnk.parshiot.forEach(p => {
+      const [n, range] = Object.entries(p)[0];
+      const start = pos(...range.split(/[:;.–-]/).map(x => parseInt(x)).slice(0, 3));
+      if (start <= here && start > best){
+        name = n;
+        best = start;
+      }
+    });
+    return name;
+  },
   prevPasuk: function(){
     if (tnk.pasuk > 1){
       tnk.pasuk--;
@@ -221,6 +237,32 @@ const zmanim = {
   elevation: 0,
   data: {},
   parsha: 'Bereshit',
+  // menu label -> torahcalc.com field, in chronological order
+  navGroups: {
+    'Morning': [
+      ['Alot (16.1°)', 'alos16Point1'],
+      ['Alot (72 min)', 'alos72'],
+      ['Misheyakir', 'misheyakir'],
+      ['Misheyakir Machmir', 'misheyakirMachmir'],
+      ['Netz (sunrise)', 'sunrise'],
+      ['Sof Zman Shema (MGA)', 'sofZmanShmaMGA'],
+      ['Sof Zman Shema (GRA)', 'sofZmanShmaGRA'],
+      ['Sof Zman Tefila (MGA)', 'sofZmanTefillaMGA'],
+      ['Sof Zman Tefila (GRA)', 'sofZmanTefillaGRA']
+    ],
+    'Afternoon': [
+      ['Chatzot', 'chatzos'],
+      ['Mincha Gedola', 'minchaGedola'],
+      ['Mincha Ketana', 'minchaKetana'],
+      ['Plag HaMincha', 'plagHamincha']
+    ],
+    'Evening': [
+      ['Shkia (sunset)', 'sunset'],
+      ['Tzeit (3 medium stars)', 'tzeis3MediumStars'],
+      ['Tzeit (3 small stars)', 'tzeis3Stars'],
+      ['Tzeit (72 min)', 'tzeis72']
+    ]
+  },
   loadCache: function(){
     this.latitude = localCache.zman.lat || 0;
     this.longitude = localCache.zman.lng || 0;
@@ -239,10 +281,10 @@ const zmanim = {
         console.dir(j);
         if (j.events){
           j.events.forEach((ev) => {
-            if (ev.includes('Parashat'))
+            if (ev.includes('Parashat')){
               zmanim.parsha = ev.replace('Parashat ','').trim();
               navToParsha(zmanim.parsha);
-              zmanim.addNavZmanim('nav-zmanim',j);
+            }
           })
         }
         zmanim.heb_day = j['hd'];
@@ -264,6 +306,7 @@ const zmanim = {
       zmanim.data = j;
       console.dir(j);
       zmanim.timezone = j.data.timezone;
+      zmanim.addNavZmanim('nav-zmanim');
       zmanim.queryHebCal(new Date(), new Date(j.data.zmanim.sunset.time), callback);
     });
   },
@@ -279,17 +322,30 @@ const zmanim = {
   getHebrewDate: function(){
     return `${this.heb_day} ${this.heb_month} ${this.heb_year}`;
   },
-  addNavZmanim: function(id, json){
-    const d = document.getElementById(id);
-    d.innerHTML = this.getZmanimHtml('Alot','alos72') 
-      + this.getZmanimHtml('Chatzot','chatzos')
-      + this.getZmanimHtml('Tzeit', 'tzeis72');
+  addNavZmanim: function(id){
+    const z = zmanim.data.data && zmanim.data.data.zmanim;
+    if (!z)
+      return;
+    // some zmanim do not occur at high latitudes
+    const has = ([, field]) => z[field] && z[field].time;
+    const now = Date.now();
+    const next = Object.values(this.navGroups).flat().filter(has)
+      .map(([, field]) => field)
+      .filter(field => new Date(z[field].time) > now)
+      .sort((a, b) => new Date(z[a].time) - new Date(z[b].time))[0];
+    let html = '';
+    for (const [group, items] of Object.entries(this.navGroups)){
+      const rows = items.filter(has)
+        .map(([name, field]) => this.getZmanimHtml(name, z[field].time, field === next));
+      if (rows.length)
+        html += `<div class="zm-group">${group}</div>${rows.join('')}`;
+    }
+    document.getElementById(id).innerHTML = html;
   },
-  getZmanimHtml: function(name, field){
-    const d = new Date(zmanim.data.data.zmanim[field].time);
-    return `<span class='zm'>${name}: ${d.toTimeString().split(' ')[0]}</span>`;
+  getZmanimHtml: function(name, time, isNext){
+    // ISO time carries the local offset of the location: show its HH:MM:SS as is
+    return `<div class="zm${isNext ? ' zm-next' : ''}"><span>${name}</span><span class="zm-time">${time.substring(11,19)}</span></div>`;
   }
-  
 }
 
 const searchPanel = {
@@ -458,23 +514,42 @@ function next(){
   refresh();
 }
 
-function fetchSefaria(ref, v, callback){
+function fetchSefaria(ref, v, callback, onError){
   const opts = {method: 'GET', headers: {accept: 'application/json'}};
   fetch(`https://www.sefaria.org/api/v3/texts/${ref}?version=${v}`, opts)
     .then(res => res.json())
-    .then(json => callback(json));
+    .then(json => callback(json))
+    .catch(onError);
 }
 
 function download(ref, callback){
+  // the user may move on before a download ends: only use it if still wanted
+  const stale = () => ref !== tnk.ref;
+  const get = (v) => new Promise((resolve, reject) => {
+    fetchSefaria(ref, v, resolve, reject);
+  }).then(j => j.versions[0].text);
   webStat.style.opacity = 1;
-  fetchSefaria(ref, 'source', (j) => {
-    tnk.setText(j.versions[0].text);
-    fetchSefaria(ref, tnk.transLang, (k) => {
-      tnk.transl = k.versions[0].text;
+  Promise.all([get('source'), get(tnk.transLang)])
+    .then(([heb, transl]) => {
+      if (stale())
+        return;
+      tnk.setText(heb);
+      tnk.transl = transl;
       callback();
       webStat.style.opacity = 0;
+    })
+    .catch(err => {
+      console.log('download failed', ref, err);
+      if (stale())
+        return;
+      webStat.style.opacity = 0;
+      if (shownPasuk){ // stay on the verse that is on screen
+        Object.assign(tnk, shownPasuk);
+        localCache.setTnk(tnk.ref);
+      }
+      verseSwipe.settle();
+      showMessage('Could not load this verse. Check your connection and try again.');
     });
-  });
 }
 
 function refresh(){
@@ -499,6 +574,106 @@ function sm(id,ev){
   gematria.showMatrix(id,ev)
 }
 
+let shownPasuk = null; // position of the verse on screen
+
+// Touch: drag the verse sideways. As in a Hebrew book, the next verse comes
+// from the left (swipe right) and the previous one from the right.
+const verseSwipe = {
+  el: document.getElementById('container'),
+  start: null,
+  dragging: false,
+  busy: false,  // sliding or waiting for the new verse
+  leaving: 0,   // 1: old verse left to the right (next), -1: to the left (prev)
+  init: function(){
+    const opts = {passive: true};
+    document.addEventListener('touchstart', e => this.onStart(e), opts);
+    document.addEventListener('touchmove', e => this.onMove(e), opts);
+    document.addEventListener('touchend', e => this.onEnd(e), opts);
+    document.addEventListener('touchcancel', () => this.cancel(), opts);
+  },
+  move: function(x, opacity, ms){
+    const slow = ms && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.el.style.transition = slow ? `transform ${ms}ms ease-out, opacity ${ms}ms ease-out` : 'none';
+    this.el.style.transform = x ? `translateX(${x}px)` : '';
+    this.el.style.opacity = opacity;
+  },
+  canGo: function(dir){
+    const {sefer, perek, pasuk, psukim} = tnk;
+    if (dir < 0)
+      return sefer > 0 || perek > 1 || pasuk > 1;
+    const lastSefer = psukim.length - 1;
+    const lastPerek = psukim[lastSefer].length;
+    return sefer < lastSefer || perek < lastPerek || pasuk < psukim[lastSefer][lastPerek-1][0];
+  },
+  onStart: function(e){
+    if (e.touches.length > 1)
+      return this.cancel();
+    const t = e.touches[0];
+    const onPage = e.target === document.documentElement || e.target === document.body || this.el.contains(e.target);
+    // the screen edges belong to the system back gesture
+    if (this.busy || !onPage || t.clientX < 20 || t.clientX > window.innerWidth - 20)
+      return;
+    this.start = {x: t.clientX, y: t.clientY, time: e.timeStamp};
+  },
+  onMove: function(e){
+    if (!this.start)
+      return;
+    const dx = e.touches[0].clientX - this.start.x;
+    const dy = e.touches[0].clientY - this.start.y;
+    if (!this.dragging){
+      if (Math.hypot(dx, dy) < 10)
+        return;
+      if (Math.abs(dx) < 1.5 * Math.abs(dy)){ // vertical: not a swipe
+        this.start = null;
+        return;
+      }
+      this.dragging = true;
+    }
+    this.move(this.canGo(Math.sign(dx)) ? dx : dx * 0.2, 1 - Math.min(Math.abs(dx) / window.innerWidth, 1) * 0.5);
+  },
+  onEnd: function(e){
+    if (!this.dragging){
+      this.start = null;
+      return;
+    }
+    const dx = e.changedTouches[0].clientX - this.start.x;
+    const speed = Math.abs(dx) / Math.max(e.timeStamp - this.start.time, 1);
+    const dir = Math.sign(dx);
+    this.start = null;
+    this.dragging = false;
+    if (this.canGo(dir) && (Math.abs(dx) > window.innerWidth / 4 || (speed > 0.4 && Math.abs(dx) > 30)))
+      this.leave(dir);
+    else
+      this.settle();
+  },
+  cancel: function(){
+    if (this.dragging)
+      this.settle();
+    this.start = null;
+    this.dragging = false;
+  },
+  leave: function(dir){
+    this.busy = true;
+    this.move(dir * window.innerWidth, 0, 150);
+    setTimeout(() => {
+      this.leaving = dir;
+      dir > 0 ? next() : prev(); // updateUi() calls enter()
+    }, 150);
+  },
+  enter: function(){
+    if (!this.leaving)
+      return;
+    this.move(-this.leaving * window.innerWidth / 2, 0);
+    void this.el.offsetWidth;
+    this.settle();
+  },
+  settle: function(){
+    this.leaving = 0;
+    this.busy = false;
+    this.move(0, 1, 200);
+  }
+}
+
 const wgem = document.getElementById('gem-content');
 
 function updateUi(){
@@ -509,9 +684,12 @@ function updateUi(){
   const sef = document.getElementById('href-sefaria');
   sef.href = `https://www.sefaria.org/${tnk.book}.${tnk.perek}?lang=bi&with=Translations&lang2=en`;
   fadeInText(refId, tnk.ref);
-  i.innerText = tnk.ref;
+  document.getElementById('bar-parsha').innerText = tnk.getParsha();
+  document.getElementById('bar-ref').innerText = tnk.ref;
   rf.innerText = tnk.ref;
   info.innerHTML = gematria.perekInfo();
+  shownPasuk = {sefer: tnk.sefer, perek: tnk.perek, pasuk: tnk.pasuk, book: tnk.book, ref: tnk.ref};
+  verseSwipe.enter();
 }
 
 function hewClick(element, event){  
@@ -548,16 +726,81 @@ function neq(){
   refresh();
 }
 
+function showMessage(text){
+  document.getElementById('pan-message-text').innerText = text;
+  showDialog('pan-message');
+}
+
+// Download the app files again, bypassing every cache, then restart.
+// Saved texts (localStorage) are kept.
+async function reloadFromSource(){
+  webStat.style.opacity = 1;
+  try {
+    const urls = ['./', './index.html', './style.css', './main.js', './kblh.js', location.href];
+    document.querySelectorAll('script[src], link[rel="stylesheet"]').forEach(e => urls.push(e.src || e.href));
+    // the query misses the service worker cache: check the server is reachable
+    // before deleting the offline copy
+    const probe = await fetch(`./index.html?reload=${Date.now()}`, {cache: 'no-store'});
+    if (!probe.ok)
+      throw new Error(probe.status);
+    if ('serviceWorker' in navigator){
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg)
+        await reg.unregister();
+    }
+    if (window.caches){
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(k => k.startsWith('tnk-')).map(k => caches.delete(k)));
+    }
+    await Promise.all(urls.map(u => fetch(u, {cache: 'reload'})));
+    location.reload();
+  } catch (err) {
+    console.log('reload failed', err);
+    webStat.style.opacity = 0;
+    showMessage('Could not reach the server. Check your connection and try again.');
+  }
+}
+
+let installPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installPrompt = event;
+});
+
+function hideInstall(){
+  document.getElementById('abmi-install').style.display = 'none';
+}
+
+window.addEventListener('appinstalled', hideInstall);
+if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone)
+  hideInstall();
+
+function installPwa(){
+  if (installPrompt){
+    installPrompt.prompt();
+    installPrompt = null; // a prompt can only be used once
+  } else {
+    showMessage('To install, open your browser menu and choose "Install app" or "Add to Home Screen". If it is not there, the app may already be installed or this browser may not support it.');
+  }
+}
+
 function settings(){
 
 }
 
+function setNavOpen(open) {
+  document.getElementById('mySidenav').classList.toggle('open', open);
+  document.getElementById('nav-scrim').classList.toggle('open', open);
+}
+
 function openNav() {
-  document.getElementById("mySidenav").style.width = "250px";
+  zmanim.addNavZmanim('nav-zmanim'); // update the highlighted next zman
+  setNavOpen(true);
 }
 
 function closeNav() {
-  document.getElementById("mySidenav").style.width = "0";
+  setNavOpen(false);
 }
 
 
@@ -569,7 +812,6 @@ document.getElementById('nav-prev').addEventListener('click',prev);
 document.getElementById('nav-next').addEventListener('click',next);
 document.getElementById('nav-neq').addEventListener('click',neq);
 
-const i = document.getElementById('verse2');
 const he = document.getElementById('heb-content');
 const lg =  document.getElementById('eng-content');
 const rf = document.getElementById('pasuk-ref');;
@@ -583,10 +825,10 @@ refresh();
 zmanim.refresh(() => {  
   const m = zmanim.getHebrewDate();
   const parsha = document.getElementById('parsha-hashavua');
-  parsha.value = zmanim.parsha;
-  parsha.innerHTML = `${zmanim.parsha}<br><span class='text-s'>${m}</span>`;
+  document.getElementById('parsha-name').innerText = zmanim.parsha;
+  document.getElementById('parsha-date').innerText = m;
   parsha.addEventListener('click',() => {
-    navToParsha(i);
+    navToParsha(zmanim.parsha);
     closeNav();
   });
 });
@@ -627,6 +869,7 @@ function closeDialog(id){
 }
 
 searchPanel.init();
+verseSwipe.init();
 
 const appBarMenuButton = document.getElementById('app-bar-menu-button');
 const dropdown = document.getElementById('app-bar-menu');
@@ -639,7 +882,14 @@ appBarMenuButton.addEventListener('click', () => {
 document.addEventListener('click', (event) => {
   if (!appBarMenuButton.contains(event.target))
     dropdown.classList.remove('show');
-  if (!document.getElementById("app-bar-menu-side").contains(event.target)){
+  // keep the drawer open while expanding or reading the zmanim
+  const inNav = document.getElementById('mySidenav').contains(event.target) && !event.target.closest('a');
+  if (!inNav && !document.getElementById("app-bar-menu-side").contains(event.target)){
     closeNav();
   }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape')
+    closeNav();
 });

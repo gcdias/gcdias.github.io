@@ -2,29 +2,89 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="Private, encrypted raw text notes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#222222">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="style.css?v=251011b">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js" integrity="sha256-/H4YS+7aYb9kJ5OKhFYPUjSJdrtV6AeyJOtTkw6X72o=" crossorigin="anonymous"></script>
-  <title>cnotes</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=261223b">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js" integrity="sha256-/H4YS+7aYb9kJ5OKhFYPUjSJdrtV6AeyJOtTkw6X72o=" crossorigin="anonymous" defer></script>
+  <title>CNote</title>
 </head>
 <body>
-  <div id="container">
-    <div id="t-content" contenteditable="plaintext-only"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" id="new-note" type="button" aria-label="Create new note">
+        <span class="brand-mark" aria-hidden="true">c</span>
+        <span>CNote</span>
+      </button>
+      <div class="topbar-actions">
+        <span class="privacy-label"><span class="privacy-dot"></span>Encrypted locally</span>
+        <button class="button button-quiet" id="open-note" type="button">Open</button>
+        <button class="button button-primary" id="save-note" type="button">Save encrypted</button>
+        <button class="icon-button" id="menu-button" type="button" aria-label="Open menu" aria-haspopup="menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+        </button>
+      </div>
+      <div class="menu" id="app-menu" role="menu" hidden>
+        <button type="button" role="menuitem" id="reload-source">Reload from source</button>
+        <button type="button" role="menuitem" id="install-pwa" hidden>Install PWA</button>
+        <button type="button" role="menuitem" id="forget-password">Forget stored password</button>
+        <button type="button" role="menuitem" id="reset-app">Reset local app data</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Notebook information">
+        <p class="eyebrow">YOUR NOTE</p>
+        <div class="file-card">
+          <span class="file-card-icon" aria-hidden="true">T</span>
+          <div>
+            <strong id="file-name">Untitled note</strong>
+            <span id="save-status" role="status" aria-live="polite">Ready</span>
+          </div>
+        </div>
+        <div class="sidebar-note">
+          <strong>Your words stay yours</strong>
+          <p>Notes are encrypted on this device. No text is uploaded.</p>
+        </div>
+      </aside>
+
+      <section class="editor" aria-label="Note editor">
+        <div class="editor-heading">
+          <span class="format-label">RAW TEXT</span>
+          <button class="wrap-toggle" id="wrap-toggle" type="button" aria-pressed="true">Wrap lines</button>
+        </div>
+        <textarea id="note-content" class="note-content" wrap="soft" spellcheck="true" placeholder="Start writing..." aria-label="Note content"></textarea>
+        <footer class="editor-footer">
+          <span id="word-count">0 words</span>
+          <span id="character-count">0 characters</span>
+        </footer>
+      </section>
+    </main>
   </div>
-  <div id="input-password">
-    <input type="password" id="password" placeholder="Password">
-    <button id="submit-password">Submit</button>
-  </div>
-  <div class="footer">
-    <button id="load-note" title="Load Note">load</button>
-    <button id="save-note" title="Save Note">save</button>
-    <button id="reset-pw" title="Reset">reset</button>
-  </div>
-  <script type="text/javascript" src="main.js?v=251025a"></script>
+
+  <dialog id="password-dialog" class="password-dialog" aria-labelledby="password-title">
+    <form id="password-form">
+      <div class="dialog-lock" aria-hidden="true">c</div>
+      <h2 id="password-title">Unlock your note</h2>
+      <p id="password-description">Enter the password used to encrypt this note.</p>
+      <input id="password-input" type="password" placeholder="Password" autocomplete="current-password" required>
+      <p class="dialog-error" id="password-error" role="alert"></p>
+      <label class="biometric-option" id="biometric-option" hidden>
+        <input id="store-biometric" type="checkbox">
+        <span>Save password with device biometrics</span>
+      </label>
+      <div class="dialog-actions">
+        <button class="button button-quiet" id="cancel-password" type="button">Cancel</button>
+        <button class="button button-primary" id="confirm-password" type="submit">Continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input id="file-picker" type="file" accept="*/*" hidden>
+  <script src="main.js?v=261223b" defer></script>
 </body>
 </html>

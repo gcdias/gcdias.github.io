@@ -1,12 +1,16 @@
 {
-  "name": "cnote",
-  "short_name": "cnote",
+  "id": "/cnote/",
+  "name": "CNote",
+  "short_name": "CNote",
+  "description": "Private, encrypted raw text notes",
+  "start_url": "/cnote/",
+  "scope": "/cnote/",
   "icons": [
     {
       "src": "icon.svg",
       "sizes": "48x48 72x72 96x96 128x128 192x192 256x256 512x512",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
   }
   ],
   "theme_color": "#111111",

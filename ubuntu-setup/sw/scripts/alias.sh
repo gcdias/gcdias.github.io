@@ -160,12 +160,11 @@ update-gc-extensions(){
     local dext=(gnome-menu gnome-shader gnome-tint)
     local t
     test -z "$1" && ext=("${dext[@]}") || ext=("$@")
-    while [ -n "$1" ]; do
-        if [[ " ${dext[@]} " =~ " ${1} " ]]; then
-            t="/tmp/${1}.zip"
-            wget -qO "$t" "https://gcdias.github.io/gnome-extensions/${1}-latest.zip" && gnome-extensions install "$t" --force && rm "$t" && "Extension ${1} updated."
+    for i in ${ext[@]}; do
+        if [[ " ${dext[@]} " =~ " ${i} " ]]; then
+            t="/tmp/${i}.zip"
+            wget -qO "$t" "https://gcdias.github.io/gnome-extensions/${i}-latest.zip" && gnome-extensions install "$t" --force && rm "$t" && echo "Extension ${i} updated."
         fi
-        shift
     done
 }
 

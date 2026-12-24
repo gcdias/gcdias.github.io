@@ -133,7 +133,7 @@ summary {
 }
 
 #setupBtn {
-  position: absolute;
+  position: fixed;
   top:16px;
   right: 16px;
   width: 22px;
@@ -145,7 +145,7 @@ summary {
 
 #setup {
   display: none;
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   width: 100%;
@@ -163,7 +163,9 @@ summary {
   justify-content: center;
   transform: translate(-50%, -50%);
   width: 90%;
-  height: 30%;
+  height: auto;
+  max-height: 80%;
+  overflow-y: auto;
   border-radius: 12px;
   background: var(--body-bg);
   z-index: 3;
