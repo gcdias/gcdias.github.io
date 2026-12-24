@@ -1,0 +1,26 @@
+{
+  "name": "HexView",
+  "short_name": "HexView",
+  "description": "Hex viewer and data inspector. Files are read on the device and never uploaded.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#202020",
+  "background_color": "#202020",
+  "categories": ["developer", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": { "application/octet-stream": [".bin", ".dat", ".rom", ".img", ".dump"] }
+    }
+  ],
+  "launch_handler": { "client_mode": "navigate-new" }
+}

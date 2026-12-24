@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HexView</title>
+  <meta name="description" content="Hex viewer and data inspector. Files are read on the device and never uploaded.">
+  <meta name="theme-color" content="#202020">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HexView">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 18.5v-13h6l2 2.5h8v3M3 18.5 6 11h15.5l-3 7.5z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-first" viewBox="0 0 24 24"><path d="M6 5h12M6 18l6-7 6 7"/></symbol>
+    <symbol id="i-last" viewBox="0 0 24 24"><path d="M6 19h12M6 6l6 7 6-7"/></symbol>
+    <symbol id="i-jump" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v11M7.5 10l4.5 4.5L16.5 10M4 20h16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  </svg>
+
+  <div class="app" id="app" data-state="empty">
+    <header class="topbar">
+      <div class="file">
+        <h1 id="fileName">HexView</h1>
+        <span id="fileSize"></span>
+      </div>
+      <button class="btn needs-file" id="searchBtn" type="button" aria-expanded="false" aria-controls="searchBar" title="Find (Ctrl+F)"><svg><use href="#i-search"/></svg><span>Find</span></button>
+      <button class="btn needs-file" id="openBtn" type="button" title="Open file (Ctrl+O)"><svg><use href="#i-open"/></svg><span>Open</span></button>
+      <button class="btn" id="menuBtn" type="button" title="Menu"><svg><use href="#i-menu"/></svg><span>Menu</span></button>
+    </header>
+
+    <form class="searchbar" id="searchBar" hidden>
+      <div class="seg" role="radiogroup" aria-label="Search for">
+        <label><input type="radio" name="smode" value="text" checked><span>Text</span></label>
+        <label><input type="radio" name="smode" value="hex"><span>Hex</span></label>
+      </div>
+      <input id="searchInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Find in file" placeholder="Case-sensitive text">
+      <span id="searchInfo" role="status"></span>
+      <button class="btn icon" id="searchPrev" type="button" aria-label="Previous match" title="Previous (Shift+Enter)"><svg><use href="#i-up"/></svg></button>
+      <button class="btn icon" type="submit" aria-label="Next match" title="Next (Enter)"><svg><use href="#i-down"/></svg></button>
+      <button class="btn icon" id="searchClose" type="button" aria-label="Close search"><svg><use href="#i-close"/></svg></button>
+    </form>
+
+    <main class="stage">
+      <section class="empty" id="empty">
+        <img src="icon.svg" width="72" height="72" alt="">
+        <h2 id="emptyTitle">Open a file to see its bytes</h2>
+        <p id="emptyText">Any type, any size. It is read on this device and never uploaded.</p>
+        <button class="btn primary" id="openBig" type="button"><svg><use href="#i-open"/></svg><span>Open file</span></button>
+        <p class="hint">or drop a file anywhere on this page</p>
+      </section>
+
+      <div class="view needs-file">
+        <div class="scroller" id="scroller" tabindex="0" role="application" aria-label="File bytes. Arrow keys move, Shift extends the selection.">
+          <div class="colhead" id="colhead" aria-hidden="true"></div>
+          <div class="rows" id="rows"></div>
+        </div>
+        <div class="track" id="track" aria-hidden="true"><div class="thumb" id="thumb"></div></div>
+      </div>
+
+      <aside class="inspector needs-file" id="inspector" aria-label="Selection" hidden>
+        <div class="insp-head">
+          <div><strong id="selRange"></strong><span id="selCount" role="status"></span></div>
+          <button class="btn" id="extendBtn" type="button" aria-pressed="false" title="The next byte you tap ends the selection">Extend</button>
+          <button class="btn icon" id="inspClose" type="button" aria-label="Clear selection" title="Clear selection (Esc)"><svg><use href="#i-close"/></svg></button>
+        </div>
+        <div class="insp-opts">
+          <div class="seg" role="radiogroup" aria-label="Byte order">
+            <label title="Little endian"><input type="radio" name="endian" value="le"><span>LE</span></label>
+            <label title="Big endian"><input type="radio" name="endian" value="be"><span>BE</span></label>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Integer format">
+            <label><input type="radio" name="base" value="10"><span>Dec</span></label>
+            <label><input type="radio" name="base" value="16"><span>Hex</span></label>
+            <label><input type="radio" name="base" value="8"><span>Oct</span></label>
+            <label><input type="radio" name="base" value="2"><span>Bin</span></label>
+          </div>
+        </div>
+        <table class="values"><thead id="valHead"></thead><tbody id="valBody"></tbody></table>
+        <div class="copyas">
+          <span>Copy as</span>
+          <button class="btn" type="button" data-copy="hex">Hex</button>
+          <button class="btn" type="button" data-copy="text">Text</button>
+          <button class="btn" type="button" data-copy="c">C array</button>
+          <button class="btn" type="button" id="saveBtn">Save bytes</button>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="navbar needs-file" aria-label="Position in file">
+      <button class="btn icon" id="navFirst" type="button" aria-label="Start of file" title="Start of file"><svg><use href="#i-first"/></svg></button>
+      <button class="btn icon" id="navPrev" type="button" aria-label="Page up" title="Page up"><svg><use href="#i-up"/></svg></button>
+      <form id="gotoForm">
+        <label for="gotoInput">Offset</label>
+        <input id="gotoInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" title="Go to offset (Ctrl+G)">
+      </form>
+      <button class="btn icon" id="navNext" type="button" aria-label="Page down" title="Page down"><svg><use href="#i-down"/></svg></button>
+      <button class="btn icon" id="navLast" type="button" aria-label="End of file" title="End of file"><svg><use href="#i-last"/></svg></button>
+    </nav>
+  </div>
+
+  <dialog id="menu" aria-labelledby="menuTitle">
+    <div class="menu-head">
+      <h2 id="menuTitle">Menu</h2>
+      <button class="btn icon" id="menuClose" type="button" aria-label="Close menu"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="opt"><span>Bytes per row</span>
+      <div class="seg" role="radiogroup" aria-label="Bytes per row">
+        <label><input type="radio" name="bpr" value="0"><span>Fit</span></label>
+        <label><input type="radio" name="bpr" value="8"><span>8</span></label>
+        <label><input type="radio" name="bpr" value="12"><span>12</span></label>
+        <label><input type="radio" name="bpr" value="16"><span>16</span></label>
+        <label><input type="radio" name="bpr" value="32"><span>32</span></label>
+      </div>
+    </div>
+    <div class="opt"><span>Unprintable characters</span>
+      <div class="seg" role="radiogroup" aria-label="Unprintable characters">
+        <label><input type="radio" name="blank" value="."><span>Dot</span></label>
+        <label><input type="radio" name="blank" value=" "><span>Space</span></label>
+        <label><input type="radio" name="blank" value="-"><span>Dash</span></label>
+      </div>
+    </div>
+    <div class="opt"><span>Offsets</span>
+      <div class="seg" role="radiogroup" aria-label="Offsets">
+        <label><input type="radio" name="offbase" value="16"><span>Hex</span></label>
+        <label><input type="radio" name="offbase" value="10"><span>Decimal</span></label>
+      </div>
+    </div>
+    <div class="opt"><span>Theme</span>
+      <div class="seg" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      </div>
+    </div>
+    <hr>
+    <button class="action" id="reloadFile" type="button" hidden><svg><use href="#i-open"/></svg><span>Reload file<small>Read the open file again to pick up changes</small></span></button>
+    <button class="action" id="installBtn" type="button"><svg><use href="#i-install"/></svg><span>Install app<small id="installHint">Adds HexView to this device and works offline</small></span></button>
+    <button class="action" id="updateBtn" type="button"><svg><use href="#i-refresh"/></svg><span>Reload from source<small id="updateHint">Download the latest version of the app</small></span></button>
+  </dialog>
+
+  <div class="drop" id="drop" hidden>Drop to open</div>
+  <div class="toast" id="toast" role="status"></div>
+  <input type="file" id="fileInput" hidden>
+  <script src="main.js"></script>
+</body>
+</html>

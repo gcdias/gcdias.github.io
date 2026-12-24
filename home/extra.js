@@ -19,6 +19,7 @@ const extra_data = {
       { "url": "https://gcdias.github.io/recorder/", "icon": "https://gcdias.github.io/recorder/icon.svg", "name": "Recorder", "background": "#000"},
       { "url": "https://gcdias.github.io/colorpic/", "icon": "https://gcdias.github.io/colorpic/icon.svg", "name": "ColorPic", "background": "#111"},
       { "url": "https://gcdias.github.io/timelapse/", "icon": "https://gcdias.github.io/timelapse/icon.svg", "name": "Timelapse", "background": "#000"},
+      { "url": "https://gcdias.github.io/hexv/", "icon": "https://gcdias.github.io/hexv/icon.svg", "name": "HexView"},
       { "url": "https://gcdias.github.io/cnote/", "icon": "https://gcdias.github.io/cnote/icon.svg", "name": "CNote"},
       { "url": "https://gcdias.github.io/gnome-extensions/", "icon": "https://gcdias.github.io/gnome-extensions/icon.svg", "name": "GnomeExt", "background": "#000"},
       { "url": "https://gcdias.github.io/ubuntu-setup/", "icon": "https://gcdias.github.io/ubuntu-setup/icon.svg", "name": "UbuntuSetup", "background": "#000"},
