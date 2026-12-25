@@ -1,7 +1,7 @@
 // Bump the version on every deploy: installed copies then offer the update.
 // "Reload from source" in the app menu fetches the files again either way.
 const PREFIX = "filewv-static-";
-const CACHE = `${PREFIX}v2`;
+const CACHE = `${PREFIX}v3`;
 const SHARED = "filewv-shared"; // files received from the system share sheet, until the page reads them
 const ASSETS = [
   "./",

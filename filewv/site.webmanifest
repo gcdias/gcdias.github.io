@@ -2,7 +2,7 @@
   "name": "FileView",
   "short_name": "FileView",
   "description": "Browse and inspect files: preview, metadata and hex. Files are read on the device and never uploaded.",
-  "id": "./",
+  "id": "/filewv/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

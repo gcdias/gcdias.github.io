@@ -1,7 +1,7 @@
 // Bump the version on every deploy: installed copies then offer the update.
 // "Reload from source" in the app menu fetches the files again either way.
 const PREFIX = "hexv-static-";
-const CACHE = `${PREFIX}v1`;
+const CACHE = `${PREFIX}v2`;
 const ASSETS = [
   "./",
   "style.css",

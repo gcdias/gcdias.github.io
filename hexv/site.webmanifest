@@ -2,7 +2,7 @@
   "name": "HexView",
   "short_name": "HexView",
   "description": "Hex viewer and data inspector. Files are read on the device and never uploaded.",
-  "id": "./",
+  "id": "/hexv/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
