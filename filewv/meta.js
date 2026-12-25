@@ -108,218 +108,436 @@ function decodeText(bytes, partial) {
   }
 }
 
-/* ---------- Readers: each returns [title, [[label, value, options]]] or null ---------- */
+/* ---------- Readers ----------
+   Each reader returns sections: { title, rows: [[label, value, options]], closed } or { title, tree }.
+   Tag names and meanings come from tables.js. */
 
-const TIFF_TAGS = {
+const hexNum = n => '0x' + n.toString(16).toUpperCase();
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+const WHOLE_FILE = 64 << 20; // formats with data anywhere in the file are read whole up to this size
+
+async function inflate(bytes, limit = 16 << 20) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+  const parts = [];
+  let size = 0;
+  for (let r; !(r = await reader.read()).done;) {
+    parts.push(r.value);
+    if ((size += r.value.length) > limit) { reader.cancel(); throw new Error('Compressed data is too large'); }
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+
+/* Structured text */
+
+function xmlTree(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('The XML is not well formed');
+  const convert = el => {
+    const out = {};
+    for (const a of el.attributes) out[`@${a.name}`] = a.value;
+    for (const child of el.children) {
+      const value = convert(child), name = child.nodeName;
+      if (!Object.hasOwn(out, name)) out[name] = value;
+      else if (Array.isArray(out[name])) out[name].push(value);
+      else out[name] = [out[name], value];
+    }
+    const own = [...el.childNodes].filter(n => n.nodeType === 3 || n.nodeType === 4).map(n => n.nodeValue).join('').trim();
+    if (!Object.keys(out).length) return own;
+    if (own) out['#text'] = own;
+    return out;
+  };
+  return { [doc.documentElement.nodeName]: convert(doc.documentElement) };
+}
+
+/* EXIF */
+
+const EXIF_KEY_FACTS = {
   0x010f: 'Make', 0x0110: 'Model', 0x0112: 'Orientation', 0x0131: 'Software', 0x013b: 'Artist', 0x8298: 'Copyright', 0x010e: 'Description',
-  0x829a: 'Exposure', 0x829d: 'Aperture', 0x8827: 'ISO', 0x9003: 'Taken', 0x920a: 'Focal length', 0xa405: 'Focal length (35 mm)', 0xa434: 'Lens'
+  0x829a: 'Exposure', 0x829d: 'Aperture', 0x8827: 'ISO', 0x9003: 'Taken', 0x920a: 'Focal length', 0xa405: 'Focal length (35 mm)', 0xa434: 'Lens',
+  0x8822: 'Program', 0x9207: 'Metering', 0x9209: 'Flash', 0xa403: 'White balance', 0x9286: 'Comment'
 };
-const ORIENTATION = [, 'Normal', 'Mirrored', 'Rotated 180°', 'Mirrored, rotated 180°', 'Mirrored, rotated 90° left', 'Rotated 90° right', 'Mirrored, rotated 90° right', 'Rotated 90° left'];
+const TIFF_SIZE = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8, 4];
 
 function readTiff(bytes) {
   const v = viewOf(bytes);
+  if (bytes.length < 8) return [];
   const le = v.getUint16(0) === 0x4949;
-  if (v.getUint16(2, le) !== 42) return null;
-  const SIZE = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
+  if (v.getUint16(2, le) !== 42) return [];
+
+  const number = (type, p) => type === 3 ? v.getUint16(p, le) : type === 8 ? v.getInt16(p, le) : type === 4 || type === 13 ? v.getUint32(p, le)
+    : type === 9 ? v.getInt32(p, le) : type === 5 ? v.getUint32(p, le) / v.getUint32(p + 4, le) : type === 10 ? v.getInt32(p, le) / v.getInt32(p + 4, le)
+    : type === 11 ? v.getFloat32(p, le) : type === 12 ? v.getFloat64(p, le) : type === 6 ? v.getInt8(p) : bytes[p];
+
   const readIfd = at => {
     const tags = new Map();
-    if (!at || at + 2 > bytes.length) return tags;
-    const count = v.getUint16(at, le);
-    for (let i = 0; i < count; i++) {
-      const e = at + 2 + i * 12;
-      if (e + 12 > bytes.length) break;
-      const type = v.getUint16(e + 2, le), n = v.getUint32(e + 4, le);
-      const size = (SIZE[type] || 0) * n;
+    if (!at || at + 2 > bytes.length) return { tags, next: 0 };
+    const count = v.getUint16(at, le), end = at + 2 + count * 12;
+    for (let e = at + 2; e < end && e + 12 <= bytes.length; e += 12) {
+      const type = v.getUint16(e + 2, le), n = v.getUint32(e + 4, le), size = (TIFF_SIZE[type] || 0) * n;
       const p = size > 4 ? v.getUint32(e + 8, le) : e + 8;
-      if (!size || size > 65536 || p + size > bytes.length) continue;
-      if (type === 2) { tags.set(v.getUint16(e, le), utf8.decode(bytes.subarray(p, p + n)).replace(/\0.*$/s, '').trim()); continue; }
-      const values = [];
-      for (let k = 0; k < Math.min(n, 16); k++) {
-        const q = p + k * SIZE[type];
-        if (type === 3) values.push(v.getUint16(q, le));
-        else if (type === 4) values.push(v.getUint32(q, le));
-        else if (type === 5) values.push(v.getUint32(q, le) / v.getUint32(q + 4, le));
-        else if (type === 9) values.push(v.getInt32(q, le));
-        else if (type === 10) values.push(v.getInt32(q, le) / v.getInt32(q + 4, le));
-        else values.push(bytes[q]);
-      }
-      tags.set(v.getUint16(e, le), values);
+      const raw = size && p + size <= bytes.length ? bytes.subarray(p, p + size) : null;
+      const nums = raw && type !== 2 ? Array.from({ length: Math.min(n, 16) }, (_, k) => number(type, p + k * TIFF_SIZE[type])) : [];
+      tags.set(v.getUint16(e, le), { type, n, raw, nums });
     }
-    return tags;
+    return { tags, next: end + 4 <= bytes.length ? v.getUint32(end, le) : 0 };
   };
+
+  const show = (id, tag, table) => {
+    const { type, n, raw, nums } = tag, labels = table[id]?.[1];
+    if (!raw) return `${plural(n, 'value')}, not stored where the tag says`;
+    const text = () => utf8.decode(raw).replace(/\0[\s\S]*$/, '').trim();
+    if (id >= 0x9c9b && id <= 0x9c9f && table === EXIF_IFD0) return new TextDecoder('utf-16le').decode(raw).replace(/\0+$/, '');
+    if (type === 2) return labels?.[text()] || text();
+    if (type === 7 || type === 1) { // some programs store "undefined" data as bytes
+      if (id === 0x9000 || id === 0xa000 || (table === EXIF_INTEROP && id === 2)) return text().replace(/^0?(\d)(\d)(\d)$/, '$1.$2$3');
+      if (id === 0x9101) return Array.from(raw, b => ['', 'Y', 'Cb', 'Cr', 'R', 'G', 'B'][b] || '').join('');
+      if (id === 0x9286 || (table === EXIF_GPS && (id === 27 || id === 28))) {
+        const body = raw.subarray(8);
+        return (ascii(raw, 0, 7) === 'UNICODE' ? new TextDecoder(le ? 'utf-16le' : 'utf-16be') : utf8).decode(body).replace(/\0/g, '').trim();
+      }
+      if (n > 1 && type === 7) return n > 32 ? `${plural(n, 'byte')} of data` : Array.from(raw, b => b.toString(16).padStart(2, '0')).join(' ');
+    }
+    if (n === 1 && labels?.[nums[0]]) return labels[nums[0]];
+    if (n > 16) return plural(n, type === 1 ? 'byte' : 'value');
+    if (table === EXIF_GPS && [2, 4, 20, 22].includes(id) && n === 3) return `${nums[0]}° ${nums[1]}′ ${Number(nums[2].toFixed(3))}″`;
+    return nums.map(x => Number.isFinite(x) ? String(Number(x.toFixed(6))) : '—').join(table === EXIF_GPS && id === 0 ? '.' : ', ');
+  };
+
   const main = readIfd(v.getUint32(4, le));
-  const all = new Map([...main, ...readIfd(main.get(0x8769)?.[0])]);
+  const sub = (from, id) => readIfd(from.tags.get(id)?.nums[0]);
+  const exif = sub(main, 0x8769), gps = sub(main, 0x8825), interop = sub(exif, 0xa005), thumb = readIfd(main.next);
+
   const rows = [];
-  for (const [id, label] of Object.entries(TIFF_TAGS)) {
-    const value = all.get(Number(id));
-    if (value === undefined || value === '') continue;
-    const x = value[0];
-    let text = typeof value === 'string' ? value : String(x);
-    if (label === 'Orientation') text = ORIENTATION[x] || text;
+  for (const [id, label] of Object.entries(EXIF_KEY_FACTS)) {
+    const from = exif.tags.has(Number(id)) ? exif : main, tag = from.tags.get(Number(id));
+    if (!tag?.raw) continue;
+    const x = tag.nums[0];
+    let text = show(Number(id), tag, from === exif ? EXIF_EXIF : EXIF_IFD0);
+    if (!text) continue;
     if (label === 'Exposure') text = x > 0 && x < 0.4 ? `1/${Math.round(1 / x)} s` : `${x} s`;
     if (label === 'Aperture') text = `f/${Number(x.toFixed(1))}`;
     if (label.startsWith('Focal')) text = `${Number(x.toFixed(1))} mm`;
     if (label === 'Taken') text = text.replace(/^(\d+):(\d+):/, '$1-$2-');
     rows.push([label, text]);
   }
-  const gps = readIfd(main.get(0x8825)?.[0]);
-  const deg = (id, ref, neg) => {
-    const a = gps.get(id);
-    return a?.length === 3 ? (a[0] + a[1] / 60 + a[2] / 3600) * (gps.get(ref) === neg ? -1 : 1) : NaN;
+  const ref = id => { const raw = gps.tags.get(id)?.raw; return raw ? String.fromCharCode(raw[0]) : ''; };
+  const deg = (id, neg) => {
+    const a = gps.tags.get(id)?.nums;
+    return a?.length === 3 ? (a[0] + a[1] / 60 + a[2] / 3600) * (ref(id - 1) === neg ? -1 : 1) : NaN;
   };
-  const lat = deg(2, 1, 'S'), lon = deg(4, 3, 'W');
+  const lat = deg(2, 'S'), lon = deg(4, 'W');
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
-    const at = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
-    rows.push(['Location', at, { href: `https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lon.toFixed(5)}#map=15/${lat.toFixed(5)}/${lon.toFixed(5)}` }]);
+    const a = lat.toFixed(5), b = lon.toFixed(5);
+    rows.push(['Location', `${a}, ${b}`, { href: `https://www.openstreetmap.org/?mlat=${a}&mlon=${b}#map=15/${a}/${b}` }]);
   }
-  return rows.length ? ['Photo', rows] : null;
+  const altitude = gps.tags.get(6)?.nums[0];
+  if (Number.isFinite(altitude)) rows.push(['Altitude', `${gps.tags.get(5)?.nums[0] === 1 ? '-' : ''}${Number(altitude.toFixed(1))} m`]);
+
+  const group = (title, ifd, table) => ({
+    title, closed: true,
+    rows: [...ifd.tags].filter(([id]) => ![0x8769, 0x8825, 0xa005].includes(id)).map(([id, tag]) => [table[id]?.[0] || `Tag ${hexNum(id)}`, show(id, tag, table)])
+  });
+  return [{ title: 'Photo', rows }, group('EXIF: image tags', main, EXIF_IFD0), group('EXIF: camera tags', exif, EXIF_EXIF),
+    group('EXIF: GPS tags', gps, EXIF_GPS), group('EXIF: interoperability tags', interop, EXIF_INTEROP), group('EXIF: thumbnail tags', thumb, EXIF_IFD0)]
+    .filter(s => s.rows.length);
 }
 
-function readImage(bytes) {
-  const v = viewOf(bytes);
-  if (v.getUint16(0) === 0xffd8) {
-    for (let p = 2; p + 4 < bytes.length && bytes[p] === 0xff;) {
-      const len = v.getUint16(p + 2);
-      if (bytes[p + 1] === 0xe1 && ascii(bytes, p + 4, 6) === 'Exif\0\0') return readTiff(bytes.subarray(p + 10, p + 2 + len));
-      if (bytes[p + 1] === 0xda) break;
-      p += 2 + len;
-    }
-    return null;
-  }
-  const start = ascii(bytes, 0, 4);
-  if (start === 'II*\0' || start === 'MM\0*') return readTiff(bytes);
-  if (start === '\x89PNG') {
-    const color = { 0: 'greyscale', 2: 'RGB', 3: 'palette', 4: 'greyscale + alpha', 6: 'RGBA' }[bytes[25]];
-    const rows = [['Colour', `${bytes[24]}-bit ${color || ''}`]];
-    for (let p = 8; p + 8 < bytes.length;) {
-      const len = v.getUint32(p), type = ascii(bytes, p + 4, 4), body = bytes.subarray(p + 8, p + 8 + len);
-      if (type === 'eXIf') rows.push(...(readTiff(body)?.[1] || []));
-      if (type === 'tEXt') {
-        const cut = body.indexOf(0);
-        rows.push([ascii(body, 0, cut), latin1.decode(body.subarray(cut + 1)).slice(0, 500)]);
-      }
-      p += 12 + len;
-    }
-    return ['Image data', rows];
-  }
-  if (start === 'RIFF') {
-    for (let p = 12; p + 8 < bytes.length;) {
-      const len = v.getUint32(p + 4, true);
-      if (ascii(bytes, p, 4) === 'EXIF') {
-        const body = bytes.subarray(p + 8, p + 8 + len);
-        return readTiff(ascii(body, 0, 4) === 'Exif' ? body.subarray(6) : body);
-      }
-      p += 8 + len + (len & 1);
-    }
-  }
-  return null;
-}
+/* Colour profile */
 
-const ID3 = {
-  TIT2: 'Title', TPE1: 'Artist', TALB: 'Album', TDRC: 'Year', TYER: 'Year', TCON: 'Genre', TRCK: 'Track', TCOM: 'Composer',
-  TT2: 'Title', TP1: 'Artist', TAL: 'Album', TYE: 'Year', TCO: 'Genre', TRK: 'Track', TCM: 'Composer'
-};
-
-function readId3(bytes) {
-  const v = viewOf(bytes), major = bytes[3];
-  const syncsafe = p => bytes[p] << 21 | bytes[p + 1] << 14 | bytes[p + 2] << 7 | bytes[p + 3];
-  const end = Math.min(bytes.length, 10 + syncsafe(6));
-  const old = major === 2, head = old ? 6 : 10;
+function readIcc(bytes) {
+  const v = viewOf(bytes), code = p => ascii(bytes, p, 4).trim();
+  if (bytes.length < 132 || code(36) !== 'acsp') return [];
   const rows = [];
-  let p = 10;
-  if (bytes[5] & 0x40 && !old) p += major === 4 ? syncsafe(10) : 4 + v.getUint32(10);
-  while (p + head < end && bytes[p]) {
-    const id = ascii(bytes, p, old ? 3 : 4);
-    const len = old ? bytes[p + 3] << 16 | bytes[p + 4] << 8 | bytes[p + 5] : major === 4 ? syncsafe(p + 4) : v.getUint32(p + 4);
-    if (ID3[id] && len > 1) {
-      const body = bytes.subarray(p + head + 1, p + head + len);
-      const enc = [ 'latin1', body[0] === 0xfe ? 'utf-16be' : 'utf-16le', 'utf-16be', 'utf-8' ][bytes[p + head]] || 'latin1';
-      const text = new TextDecoder(enc).decode(body).replace(/\0+$/, '').replace(/\0/g, ', ');
-      if (text) rows.push([ID3[id], text]);
-    }
-    p += head + len;
+  for (let i = 0; i < v.getUint32(128); i++) {
+    const p = 132 + i * 12;
+    if (p + 12 > bytes.length) break;
+    if (code(p) !== 'desc' && code(p) !== 'cprt') continue;
+    const body = bytes.subarray(v.getUint32(p + 4), v.getUint32(p + 4) + v.getUint32(p + 8)), b = viewOf(body);
+    const kind = ascii(body, 0, 4);
+    const text = kind === 'mluc' ? new TextDecoder('utf-16be').decode(body.subarray(b.getUint32(24), b.getUint32(24) + b.getUint32(20)))
+      : utf8.decode(body.subarray(kind === 'desc' ? 12 : 8));
+    rows.push([code(p) === 'desc' ? 'Name' : 'Copyright', text.replace(/\0[\s\S]*$/, '')]);
   }
-  return rows;
+  const date = [24, 26, 28].map(p => String(v.getUint16(p)).padStart(2, '0')).join('-');
+  rows.push(['Version', `${bytes[8]}.${bytes[9] >> 4}`], ['Made for', ICC.device[code(12)] || code(12)], ['Colour space', code(16)],
+    ['Connection space', code(20)], ['Intent', ['Perceptual', 'Relative colorimetric', 'Saturation', 'Absolute colorimetric'][v.getUint32(64)] || 'Unknown']);
+  if (v.getUint16(24)) rows.push(['Created', date]);
+  if (code(40)) rows.push(['Platform', ICC.platform[ascii(bytes, 40, 4)] || code(40)]);
+  return [{ title: 'Colour profile', rows }];
 }
 
-function readVorbisComments(bytes) {
-  const v = viewOf(bytes);
-  const names = { TITLE: 'Title', ARTIST: 'Artist', ALBUM: 'Album', DATE: 'Date', GENRE: 'Genre', TRACKNUMBER: 'Track', COMPOSER: 'Composer', COMMENT: 'Comment' };
-  const rows = [];
-  let p = 4 + v.getUint32(0, true);
-  const count = v.getUint32(p, true);
-  p += 4;
-  for (let i = 0; i < count && p + 4 <= bytes.length; i++) {
-    const len = v.getUint32(p, true);
-    const [key, ...value] = utf8.decode(bytes.subarray(p + 4, p + 4 + len)).split('=');
-    if (names[key.toUpperCase()]) rows.push([names[key.toUpperCase()], value.join('=')]);
-    p += 4 + len;
+/* Images */
+
+function readJpeg(bytes) {
+  const v = viewOf(bytes), out = [], after = [], rows = [], marks = [];
+  for (let p = 2; p + 4 <= bytes.length && bytes[p] === 0xff;) {
+    if (bytes[p + 1] === 0xff) { p++; continue; } // padding
+    const id = v.getUint16(p), len = v.getUint16(p + 2), body = bytes.subarray(p + 4, p + 2 + len), b = viewOf(body);
+    const [tag, text] = JPEG_MARKS[id] || [hexNum(id), 'unknown'];
+    marks.push([tag, `${text}, ${plural(len, 'byte')} at ${hexNum(p)}`]);
+    const is = name => ascii(body, 0, name.length) === name;
+    if (id >= 0xffc0 && id <= 0xffcf && ![0xffc4, 0xffc8, 0xffcc].includes(id) && body.length >= 6) {
+      const n = body[5];
+      rows.push(['Encoding', text.replace(/^start of frame \d+ /, '').replace(/[):]+$/, '')], ['Colour', `${body[0]}-bit, ${{ 1: 'greyscale', 3: 'YCbCr or RGB', 4: 'CMYK' }[n] || plural(n, 'channel')}`]);
+      if (n === 3 && body.length >= 15) rows.push(['Chroma subsampling', { '17,17': '4:4:4', '33,17': '4:2:2', '34,17': '4:2:0', '65,17': '4:1:1', '18,17': '4:4:0' }[`${body[7]},${body[10]}`] || 'Other']);
+    } else if (id === 0xffe0 && is('JFIF\0')) {
+      const unit = { 1: 'dpi', 2: 'dots/cm' }[body[7]];
+      if (unit) rows.push(['Density', `${b.getUint16(8)} × ${b.getUint16(10)} ${unit}`]);
+    } else if (id === 0xffe1 && is('Exif\0\0')) out.push(...readTiff(body.subarray(6)));
+    else if (id === 0xffe1 && is('http://ns.adobe.com/xap/1.0/\0')) after.push({ title: 'XMP', tree: xmlTree(utf8.decode(body.subarray(29))) });
+    else if (id === 0xffe2 && is('ICC_PROFILE\0') && body[12] === 1) after.push(...readIcc(body.subarray(14)));
+    else if (id === 0xfffe) rows.push(['Comment', utf8.decode(body).replace(/\0+$/, '')]);
+    if (id === 0xffda) break; // picture data follows
+    p += 2 + len;
   }
-  return rows;
+  return [{ title: 'JPEG', rows }, ...out, ...after, { title: 'JPEG segments', rows: marks, closed: true }];
 }
 
-async function readAudio(file, head) {
-  const v = viewOf(head), start = ascii(head, 0, 4);
-  const rows = [];
-  const format = (rate, channels, bits) => rows.push(
-    ['Sample rate', `${rate / 1000} kHz`], ['Channels', channels === 1 ? 'Mono' : channels === 2 ? 'Stereo' : String(channels)],
-    ...(bits ? [['Bit depth', `${bits}-bit`]] : []));
-  if (start.startsWith('ID3')) {
-    const size = 10 + (head[6] << 21 | head[7] << 14 | head[8] << 7 | head[9]);
-    rows.push(...readId3(size > head.length ? await readSlice(file, 0, Math.min(size, 16 << 20)) : head));
-  } else if (start === 'fLaC') {
-    for (let p = 4, last = false; !last && p + 4 < head.length;) {
-      last = head[p] > 127;
-      const type = head[p] & 127, len = v.getUint32(p) & 0xffffff;
-      if (type === 0) {
-        const x = v.getUint32(p + 14);
-        format(x >>> 12, (x >>> 9 & 7) + 1, (x >>> 4 & 31) + 1);
-      }
-      if (type === 4) rows.push(...readVorbisComments(head.subarray(p + 4, p + 4 + len)));
-      p += 4 + len;
+async function readPng(bytes) {
+  const v = viewOf(bytes), rows = [], chunks = [], after = [];
+  for (let p = 8; p + 8 <= bytes.length;) {
+    const len = v.getUint32(p), type = ascii(bytes, p + 4, 4), body = bytes.subarray(p + 8, p + 8 + len), b = viewOf(body);
+    if (type !== 'IDAT' || chunks.at(-1)?.[0] !== 'IDAT') chunks.push([type, `${plural(len, 'byte')} at ${hexNum(p)}`]);
+    const cut = body.indexOf(0), key = () => ascii(body, 0, cut);
+    if (type === 'IHDR') {
+      rows.push(['Colour', `${body[8]}-bit ${{ 0: 'greyscale', 2: 'RGB', 3: 'palette', 4: 'greyscale + alpha', 6: 'RGBA' }[body[9]] || ''}`], ['Interlaced', body[12] ? 'Yes (Adam7)' : 'No']);
+    } else if (type === 'pHYs') rows.push(['Density', body[8] === 1 ? `${Math.round(b.getUint32(0) * 0.0254)} × ${Math.round(b.getUint32(4) * 0.0254)} dpi` : `${b.getUint32(0)}:${b.getUint32(4)} pixel aspect`]);
+    else if (type === 'gAMA') rows.push(['Gamma', String(b.getUint32(0) / 100000)]);
+    else if (type === 'acTL') rows.push(['Animation', plural(b.getUint32(0), 'frame')]);
+    else if (type === 'tIME') rows.push(['Changed', `${b.getUint16(0)}-${[2, 3].map(i => String(body[i]).padStart(2, '0')).join('-')} ${[4, 5, 6].map(i => String(body[i]).padStart(2, '0')).join(':')}`]);
+    else if (type === 'eXIf') after.push(...readTiff(body));
+    else if (type === 'iCCP') after.push(...readIcc(await inflate(body.subarray(cut + 2))));
+    else if (type === 'tEXt') rows.push([key(), latin1.decode(body.subarray(cut + 1))]);
+    else if (type === 'zTXt') rows.push([key(), latin1.decode(await inflate(body.subarray(cut + 2)))]);
+    else if (type === 'iTXt') {
+      const lang = body.indexOf(0, cut + 3), word = body.indexOf(0, lang + 1);
+      const text = utf8.decode(body[cut + 1] ? await inflate(body.subarray(word + 1)) : body.subarray(word + 1));
+      if (key() === 'XML:com.adobe.xmp') after.push({ title: 'XMP', tree: xmlTree(text) });
+      else rows.push([key(), text]);
     }
-  } else if (start === 'RIFF') {
-    for (let p = 12; p + 24 < head.length;) {
-      if (ascii(head, p, 4) === 'fmt ') { format(v.getUint32(p + 12, true), v.getUint16(p + 10, true), v.getUint16(p + 22, true)); break; }
-      p += 8 + v.getUint32(p + 4, true);
-    }
-  } else if (start === 'OggS') {
-    const text = ascii(head, 0, 65536);
-    const vorbis = text.indexOf('\x03vorbis'), opus = text.indexOf('OpusTags');
-    rows.push(['Codec', opus >= 0 ? 'Opus' : vorbis >= 0 ? 'Vorbis' : 'Unknown']);
-    if (opus >= 0) rows.push(...readVorbisComments(head.subarray(opus + 8)));
-    else if (vorbis >= 0) rows.push(...readVorbisComments(head.subarray(vorbis + 7)));
+    p += 12 + len;
   }
-  return rows.length ? ['Audio data', rows] : null;
+  return [{ title: 'PNG', rows: rows.map(([k, x]) => [k, x.length > 2000 ? x.slice(0, 2000) + '…' : x]) }, ...after, { title: 'PNG chunks', rows: chunks, closed: true }];
 }
+
+function readWebp(bytes) {
+  const v = viewOf(bytes), out = [], chunks = [];
+  for (let p = 12; p + 8 <= bytes.length;) {
+    const len = v.getUint32(p + 4, true), type = ascii(bytes, p, 4), body = bytes.subarray(p + 8, p + 8 + len);
+    chunks.push([type.trim(), `${plural(len, 'byte')} at ${hexNum(p)}`]);
+    if (type === 'EXIF') out.push(...readTiff(ascii(body, 0, 4) === 'Exif' ? body.subarray(6) : body));
+    if (type === 'XMP ') out.push({ title: 'XMP', tree: xmlTree(utf8.decode(body)) });
+    if (type === 'ICCP') out.push(...readIcc(body));
+    p += 8 + len + (len & 1);
+  }
+  return [...out, { title: 'WebP chunks', rows: chunks, closed: true }];
+}
+
+// HEIF and AVIF: the "meta" box lists items, and one of them can hold EXIF.
+async function readHeif(file, bytes) {
+  const v = viewOf(bytes), out = [], rows = [];
+  const boxes = (from, to) => {
+    const list = [];
+    for (let p = from; p + 8 <= Math.min(to, bytes.length);) {
+      const size = v.getUint32(p) || to - p;
+      if (size < 8) break;
+      list.push({ type: ascii(bytes, p + 4, 4), at: p + 8, end: p + size });
+      p += size;
+    }
+    return list;
+  };
+  const top = boxes(0, file.size), ftyp = top.find(b => b.type === 'ftyp'), meta = top.find(b => b.type === 'meta');
+  rows.push(['Brand', ascii(bytes, ftyp.at, 4)], ['Compatible with', ascii(bytes, ftyp.at + 8, ftyp.end - ftyp.at - 8).match(/.{4}/gs)?.join(', ') || 'None']);
+  if (!meta) return [{ title: 'HEIF', rows }];
+  const inner = boxes(meta.at + 4, meta.end), find = type => inner.find(b => b.type === type);
+  const props = find('iprp') ? boxes(find('iprp').at, find('iprp').end).filter(b => b.type === 'ipco').flatMap(b => boxes(b.at, b.end)) : [];
+  const sizes = props.filter(b => b.type === 'ispe').map(b => [v.getUint32(b.at + 4), v.getUint32(b.at + 8)]).sort((a, b) => b[0] * b[1] - a[0] * a[1]);
+  if (sizes.length) rows.push(['Stored size', `${sizes[0][0]} × ${sizes[0][1]}`]);
+  for (const b of props) if (b.type === 'colr' && ascii(bytes, b.at, 4) === 'prof') { out.push(...readIcc(bytes.subarray(b.at + 4, b.end))); break; }
+
+  const types = new Map(), iinf = find('iinf'), iloc = find('iloc');
+  if (iinf) for (const b of boxes(iinf.at + (bytes[iinf.at] ? 8 : 6), iinf.end)) {
+    const wide = bytes[b.at] >= 3;
+    types.set(wide ? v.getUint32(b.at + 4) : v.getUint16(b.at + 4), ascii(bytes, b.at + (wide ? 10 : 8), 4));
+  }
+  rows.push(['Items', plural(types.size, 'item')]);
+  if (iloc) {
+    const version = bytes[iloc.at];
+    let p = iloc.at + 4;
+    const take = n => { let x = 0; for (; n; n--) x = x * 256 + bytes[p++]; return x; };
+    const a = take(1), b = take(1), offSize = a >> 4, lenSize = a & 15, baseSize = b >> 4, indexSize = version ? b & 15 : 0;
+    for (let i = take(version < 2 ? 2 : 4); i > 0 && p < iloc.end; i--) {
+      const id = take(version < 2 ? 2 : 4), method = version ? take(2) & 15 : 0;
+      take(2);
+      const start = take(baseSize), extents = [];
+      for (let n = take(2); n > 0 && p < iloc.end; n--) { take(indexSize); extents.push([start + take(offSize), take(lenSize)]); }
+      if (types.get(id) !== 'Exif' || method !== 0 || !extents.length) continue;
+      const item = await readSlice(file, extents[0][0], extents[0][0] + extents[0][1]);
+      if (item.length > 4) out.unshift(...readTiff(item.subarray(4 + viewOf(item).getUint32(0))));
+    }
+  }
+  return [{ title: 'HEIF', rows }, ...out];
+}
+
+async function readImage(file, head) {
+  const start = ascii(head, 0, 4);
+  if (start.startsWith('\xff\xd8')) return readJpeg(head);
+  if (start === '\x89PNG') return readPng(head);
+  if (start === 'RIFF') return readWebp(file.size <= WHOLE_FILE ? await readSlice(file, 0, file.size) : head);
+  if (start === 'II*\0' || start === 'MM\0*') return readTiff(file.size <= WHOLE_FILE ? await readSlice(file, 0, file.size) : head);
+  if (ascii(head, 4, 4) === 'ftyp') return readHeif(file, head);
+  return [];
+}
+
+/* Audio, video and image streams: MediaInfo, loaded on first use */
+
+const MEDIA_FACTS = [
+  ['Title', 'Title'], ['Performer', 'Artist'], ['Album', 'Album'], ['Album_Performer', 'Album artist'], ['Track_Position', 'Track'], ['Genre', 'Genre'], ['Recorded_Date', 'Date'],
+  ['Composer', 'Composer'], ['Copyright', 'Copyright'], ['Comment', 'Comment'],
+  ['Format', 'Format'], ['Format_Profile', 'Profile'], ['CodecID', 'Codec ID'], ['Duration', 'Duration', x => fmtDuration(x)],
+  ['OverallBitRate', 'Bitrate', x => `${Math.round(x / 1000).toLocaleString()} kbit/s`], ['BitRate', 'Bitrate', x => `${Math.round(x / 1000).toLocaleString()} kbit/s`],
+  ['Width', 'Dimensions', (x, t) => `${x} × ${t.Height}`], ['Rotation', 'Rotation', x => Number(x) ? `${Number(x)}°` : ''], ['FrameRate', 'Frame rate', x => `${x} fps`], ['HDR_Format', 'HDR'],
+  ['ColorSpace', 'Colour space'], ['ChromaSubsampling', 'Chroma subsampling'], ['BitDepth', 'Bit depth', x => `${x}-bit`], ['colour_primaries', 'Primaries'],
+  ['Channels', 'Channels', x => ({ 1: 'Mono', 2: 'Stereo' })[x] || String(x)], ['ChannelLayout', 'Channel layout'], ['SamplingRate', 'Sample rate', x => `${x / 1000} kHz`],
+  ['Compression_Mode', 'Compression'], ['Language', 'Language'], ['Encoded_Date', 'Encoded on'], ['Encoded_Application', 'Encoder'], ['Encoded_Library', 'Library']
+];
+
+// WAV tags have no declared encoding: MediaInfo reads them as Latin-1, while most programs write UTF-8.
+function repairText(text) {
+  if (!/[\x80-\xff]/.test(text) || /[^\0-\xff]/.test(text)) return text;
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(text, c => c.charCodeAt(0))); } catch { return text; }
+}
+
+let mediaInfo = null, mediaQueue = Promise.resolve();
+function readMedia(file, factsToo) {
+  const run = async () => {
+    mediaInfo ??= import('./vendor/mediainfo.min.js').then(m => m.mediaInfoFactory({ format: 'object', locateFile: name => new URL(`vendor/${name}`, document.baseURI).href }));
+    let tool;
+    try { tool = await mediaInfo; } catch (error) { mediaInfo = null; throw error; }
+    const result = await tool.analyzeData(file.size, (size, offset) => readSlice(file, offset, offset + size));
+    const tracks = result.media?.track || [];
+    for (const t of tracks) for (const [k, x] of Object.entries(t)) if (typeof x === 'string') t[k] = repairText(x);
+    // WAV artist and album tags are reported under their film meanings.
+    const isWav = tracks[0]?.Format === 'Wave';
+    const withMusicTags = t => isWav ? { ...t, Performer: t.Performer ?? t.Director, Album: t.Album ?? t.OriginalSourceForm_Name } : t;
+    const name = t => t['@type'] + (t['@typeorder'] ? ` ${t['@typeorder']}` : '');
+    const facts = !factsToo ? [] : tracks.filter(t => ['General', 'Video', 'Audio', 'Text'].includes(t['@type'])).map(withMusicTags).map(t => ({
+      title: { General: 'File contents', Text: 'Subtitles' }[t['@type']] || name(t),
+      rows: MEDIA_FACTS.filter(([key]) => t[key] !== undefined && t[key] !== '').map(([key, label, format]) => [label, format ? format(t[key], t) : String(t[key])]).filter(r => r[1])
+    }));
+    const all = Object.fromEntries(tracks.map(t => [name(t), Object.fromEntries(Object.entries(t).filter(([k]) => !k.startsWith('@')))]));
+    return [...facts, ...(tracks.length ? [{ title: 'All MediaInfo fields', tree: all }] : [])];
+  };
+  // One analysis at a time: the library cannot overlap them.
+  return mediaQueue = mediaQueue.then(run, run);
+}
+
+/* PDF: pdf-lib, loaded on first use */
+
+async function readPdf(file, head) {
+  const rows = [['PDF version', /%PDF-(\d\.\d)/.exec(ascii(head, 0, 1024))?.[1] || 'Unknown']];
+  const section = [{ title: 'Document', rows }];
+  if (file.size > WHOLE_FILE) { rows.push(['Properties', `Only read for files up to ${fmtSize(WHOLE_FILE)}`]); return section; }
+  const { PDFDocument } = await import('./vendor/pdf-lib.min.js');
+  let doc, count;
+  try {
+    doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false, ignoreEncryption: true });
+    count = doc.getPageCount();
+  }
+  catch (error) { console.warn(error); rows.push(['Error', 'The document structure is damaged.', { warn: true }]); return section; }
+  rows.push(['Pages', count.toLocaleString()]);
+  if (count) {
+    const { width, height } = doc.getPage(0).getSize(), mm = x => Math.round(x / 72 * 25.4);
+    rows.push(['Page size', `${mm(width)} × ${mm(height)} mm`]);
+  }
+  rows.push(['Encrypted', doc.isEncrypted ? 'Yes, so its properties cannot be read' : 'No']);
+  if (doc.isEncrypted) return section;
+  const date = d => d?.toLocaleString();
+  for (const [label, get] of [['Title', () => doc.getTitle()], ['Author', () => doc.getAuthor()], ['Subject', () => doc.getSubject()], ['Keywords', () => doc.getKeywords()],
+    ['Creator', () => doc.getCreator()], ['Producer', () => doc.getProducer()], ['Created', () => date(doc.getCreationDate())], ['Changed', () => date(doc.getModificationDate())]]) {
+    try { const value = get(); if (value) rows.push([label, value]); } catch { /* one bad property should not hide the rest */ }
+  }
+  return section;
+}
+
+/* Fonts */
 
 async function readFont(file, head) {
-  if (!['\0\x01\0\0', 'OTTO'].includes(ascii(head, 0, 4))) return null;
-  const v = viewOf(head), tables = {};
-  for (let i = 0; i < v.getUint16(4); i++) {
-    const p = 12 + i * 16;
-    tables[ascii(head, p, 4)] = [v.getUint32(p + 8), v.getUint32(p + 12)];
+  const v = viewOf(head), kind = ascii(head, 0, 4), woff = kind === 'wOFF';
+  if (!woff && !['\0\x01\0\0', 'OTTO'].includes(kind)) return [];
+  const dir = new Map();
+  for (let i = 0, n = v.getUint16(woff ? 12 : 4); i < n; i++) {
+    const p = woff ? 44 + i * 20 : 12 + i * 16;
+    dir.set(ascii(head, p, 4), woff ? { at: v.getUint32(p + 4), packed: v.getUint32(p + 8), size: v.getUint32(p + 12) } : { at: v.getUint32(p + 8), packed: v.getUint32(p + 12), size: v.getUint32(p + 12) });
   }
-  const table = async name => tables[name] && readSlice(file, tables[name][0], tables[name][0] + tables[name][1]);
-  const names = await table('name'), maxp = await table('maxp');
-  const rows = [], found = {};
-  if (names) {
-    const n = viewOf(names), base = n.getUint16(4);
-    for (let i = 0; i < n.getUint16(2); i++) {
-      const p = 6 + i * 12, platform = n.getUint16(p), id = n.getUint16(p + 6);
-      const raw = names.subarray(base + n.getUint16(p + 10), base + n.getUint16(p + 10) + n.getUint16(p + 8));
-      const english = platform === 3 && n.getUint16(p + 4) === 0x409;
-      if (english || !(id in found)) found[id] = (platform === 1 ? latin1 : new TextDecoder('utf-16be')).decode(raw);
+  const table = async (name, min) => {
+    const t = dir.get(name);
+    if (!t) return null;
+    let bytes = await readSlice(file, t.at, t.at + t.packed);
+    if (t.packed < t.size) bytes = await inflate(bytes);
+    return bytes.length >= min ? viewOf(bytes) : null;
+  };
+  const bytesOf = view => new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+
+  const strings = {}, english = new Set(), name = await table('name', 6);
+  if (name) {
+    const base = name.getUint16(4), raw = bytesOf(name);
+    for (let i = 0; i < name.getUint16(2) && 18 + i * 12 <= raw.length; i++) {
+      const p = 6 + i * 12, platform = name.getUint16(p), id = name.getUint16(p + 6), at = base + name.getUint16(p + 10);
+      const isEnglish = platform === 3 && name.getUint16(p + 4) === 0x409;
+      if (english.has(id) || (id in strings && !isEnglish)) continue;
+      if (isEnglish) english.add(id);
+      strings[id] = (platform === 1 ? latin1 : new TextDecoder('utf-16be')).decode(raw.subarray(at, at + name.getUint16(p + 8)));
     }
   }
-  for (const [id, label] of [[1, 'Family'], [2, 'Style'], [5, 'Version'], [9, 'Designer'], [0, 'Copyright'], [13, 'Licence']]) {
-    if (found[id]) rows.push([label, found[id]]);
+  const rows = [], metrics = [];
+  for (const [id, label] of [[16, 'Family'], [17, 'Style'], [5, 'Version'], [9, 'Designer'], [8, 'Maker']]) {
+    const value = strings[id] || strings[id - 15]; // 16 and 17 replace 1 and 2 when present
+    if (value && (id > 15 || strings[id])) rows.push([label, value]);
   }
-  if (maxp) rows.push(['Glyphs', viewOf(maxp).getUint16(4).toLocaleString()]);
-  return ['Font', rows];
+  const [headT, os2, post, hhea, maxp, fvar, cmap] = await Promise.all([table('head', 54), table('OS/2', 78), table('post', 16), table('hhea', 36), table('maxp', 6), table('fvar', 16), table('cmap', 4)]);
+  if (maxp) rows.push(['Glyphs', maxp.getUint16(4).toLocaleString()]);
+  if (cmap) {
+    let best = 0;
+    for (let i = 0; i < cmap.getUint16(2); i++) {
+      const p = cmap.getUint32(8 + i * 8), format = cmap.getUint16(p);
+      let count = 0;
+      if (format === 12) for (let g = 0; g < cmap.getUint32(p + 12); g++) count += cmap.getUint32(p + 20 + g * 12) - cmap.getUint32(p + 16 + g * 12) + 1;
+      if (format === 4) {
+        const segs = cmap.getUint16(p + 6);
+        for (let s = 0; s < segs - 2; s += 2) count += cmap.getUint16(p + 14 + s) - cmap.getUint16(p + 16 + segs + s) + 1;
+      }
+      best = Math.max(best, count);
+    }
+    if (best) rows.push(['Characters', best.toLocaleString()]);
+  }
+  if (os2) {
+    const weight = os2.getUint16(4), embed = os2.getUint16(8) & 15;
+    rows.push(['Weight', `${weight}${{ 100: ' Thin', 200: ' Extra light', 300: ' Light', 400: ' Regular', 500: ' Medium', 600: ' Semibold', 700: ' Bold', 800: ' Extra bold', 900: ' Black' }[weight] || ''}`],
+      ['Width', ['', 'Ultra condensed', 'Extra condensed', 'Condensed', 'Semi condensed', 'Normal', 'Semi expanded', 'Expanded', 'Extra expanded', 'Ultra expanded'][os2.getUint16(6)] || 'Unknown'],
+      ['Embedding', embed & 8 ? 'Editable' : embed & 4 ? 'Preview and print' : embed & 2 ? 'Restricted' : 'Installable']);
+    metrics.push(['Vendor', ascii(bytesOf(os2), 58, 4).trim()], ['Typographic ascender', String(os2.getInt16(68))], ['Typographic descender', String(os2.getInt16(70))], ['Typographic line gap', String(os2.getInt16(72))]);
+  }
+  if (post) rows.push(['Monospaced', post.getUint32(12) ? 'Yes' : 'No'], ['Italic angle', `${post.getInt32(4) / 65536}°`]);
+  if (headT) {
+    const date = p => new Date((Number(headT.getBigInt64(p)) - 2082844800) * 1000), units = headT.getUint16(18);
+    for (const [label, p] of [['Created', 20], ['Changed', 28]]) if (date(p) > 0) rows.push([label, date(p).toLocaleDateString()]);
+    metrics.unshift(['Units per em', String(units)], ['Glyph bounds', `${headT.getInt16(36)}, ${headT.getInt16(38)} to ${headT.getInt16(40)}, ${headT.getInt16(42)}`]);
+  }
+  if (hhea) metrics.push(['Ascender', String(hhea.getInt16(4))], ['Descender', String(hhea.getInt16(6))], ['Line gap', String(hhea.getInt16(8))]);
+  const axes = [];
+  if (fvar) for (let i = 0, p = fvar.getUint16(4); i < fvar.getUint16(8); i++, p += fvar.getUint16(10)) {
+    const fixed = q => Number((fvar.getInt32(p + q) / 65536).toFixed(3));
+    axes.push([strings[fvar.getUint16(p + 18)] || ascii(bytesOf(fvar), p, 4), `${fixed(4)} to ${fixed(12)}, default ${fixed(8)}`]);
+  }
+  return [{ title: 'Font', rows }, { title: 'Variable axes', rows: axes },
+    { title: 'All names', rows: Object.entries(strings).map(([id, text]) => [FONT_NAMES[id] || `Name ${id}`, text]), closed: true },
+    { title: 'Metrics', rows: metrics, closed: true },
+    { title: 'Tables', rows: [...dir].map(([tag, t]) => [tag, `${FONT_TABLES[tag] || 'Other table'}, ${fmtSize(t.size)}`]), closed: true }];
 }
 
-// Lists a ZIP file from its central directory, without unpacking anything.
+/* ZIP: lists the central directory, without unpacking anything */
+
 async function readZip(file) {
   const tailAt = Math.max(0, file.size - 65557);
   const tail = await readSlice(file, tailAt, file.size);
@@ -339,11 +557,40 @@ async function readZip(file) {
   return entries;
 }
 
-function readElf(head) {
-  const v = viewOf(head), le = head[5] === 1;
-  const machine = { 3: 'x86', 8: 'MIPS', 40: 'ARM', 62: 'x86-64', 183: 'ARM64', 243: 'RISC-V' };
-  const type = { 1: 'Object file', 2: 'Executable', 3: 'Shared object or PIE', 4: 'Core dump' };
-  const m = v.getUint16(18, le);
-  return ['Executable', [['Class', head[4] === 2 ? '64-bit' : '32-bit'], ['Byte order', le ? 'Little endian' : 'Big endian'],
-    ['Machine', machine[m] || `0x${m.toString(16)}`], ['Type', type[v.getUint16(16, le)] || 'Other']]];
+/* ELF */
+
+async function readElf(file, head) {
+  const wide = head[4] === 2, le = head[5] === 1, h = viewOf(head);
+  const word = (v, p) => wide ? Number(v.getBigUint64(p, le)) : v.getUint32(p, le);
+  const at = wide ? { entry: 24, ph: 32, sh: 40, rest: 52 } : { entry: 24, ph: 28, sh: 32, rest: 40 };
+  const [phSize, phCount, shSize, shCount, shNames] = [2, 4, 6, 8, 10].map(i => h.getUint16(at.rest + i, le));
+  const type = h.getUint16(16, le), machine = h.getUint16(18, le);
+  const rows = [['Class', wide ? '64-bit' : '32-bit'], ['Byte order', le ? 'Little endian' : 'Big endian'], ['Machine', ELF.machine[machine] || hexNum(machine)],
+    ['Type', ELF.type[type] || hexNum(type)], ['System', ELF.osabi[head[7]] || String(head[7])], ['Entry point', hexNum(word(h, at.entry)), { mono: true }]];
+  const list = async (from, count, size, read) => {
+    const bytes = await readSlice(file, from, from + count * size), v = viewOf(bytes);
+    return Array.from({ length: size ? Math.floor(bytes.length / size) : 0 }, (_, i) => read(v, i * size));
+  };
+  const segments = await list(word(h, at.ph), phCount, phSize, (v, p) => ({
+    type: v.getUint32(p, le), flags: v.getUint32(p + (wide ? 4 : 24), le), at: word(v, p + (wide ? 8 : 4)), size: word(v, p + (wide ? 32 : 16)) }));
+  const sections = await list(word(h, at.sh), shCount, shSize, (v, p) => ({
+    name: v.getUint32(p, le), type: v.getUint32(p + 4, le), flags: word(v, p + 8), at: word(v, p + (wide ? 24 : 16)), size: word(v, p + (wide ? 32 : 20)), link: v.getUint32(p + (wide ? 40 : 24), le) }));
+  const textAt = (bytes, p) => utf8.decode(bytes.subarray(p, Math.max(p, bytes.indexOf(0, p))));
+  const load = s => readSlice(file, s.at, s.at + Math.min(s.size, WHOLE_FILE));
+
+  const interp = segments.find(s => s.type === 3);
+  if (interp) rows.push(['Interpreter', textAt(await load(interp), 0)]);
+  const dynamic = sections.find(s => s.type === 6);
+  if (dynamic && sections[dynamic.link]) {
+    const names = await load(sections[dynamic.link]), v = viewOf(await load(dynamic)), step = wide ? 16 : 8, found = { 1: [], 14: [] };
+    for (let p = 0; p + step <= v.byteLength; p += step) found[word(v, p)]?.push(textAt(names, word(v, p + step / 2)));
+    if (found[14].length) rows.push(['Library name', found[14][0]]);
+    if (found[1].length) rows.push(['Needs', found[1].join(', ')]);
+  }
+  if (sections.length) rows.push(['Debug symbols', sections.some(s => s.type === 2) ? 'Has a symbol table' : 'Stripped']);
+  const names = sections[shNames] ? await load(sections[shNames]) : new Uint8Array();
+  const flags = n => Object.entries(ELF.sectionFlags).filter(([bit]) => bit < 0x800 && n & bit).map(([, text]) => text.toLowerCase());
+  return [{ title: 'Executable', rows },
+    { title: 'Segments', closed: true, rows: segments.map(s => [ELF.segment[s.type] || hexNum(s.type), `${[[4, 'read'], [2, 'write'], [1, 'execute']].filter(([b]) => s.flags & b).map(x => x[1]).join(', ') || 'no access'}, ${fmtSize(s.size)} at ${hexNum(s.at)}`]) },
+    { title: 'Sections', closed: true, rows: sections.slice(1).map(s => [textAt(names, s.name) || '(no name)', [ELF.section[s.type] || `Type ${hexNum(s.type)}`, `${fmtSize(s.size)} at ${hexNum(s.at)}`, ...flags(s.flags)].join(', ')]) }];
 }

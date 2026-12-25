@@ -419,61 +419,86 @@ function showText(node, panel) {
 
 /* Details */
 
-function section(title, rows) {
-  return h('section', {}, h('h3', {}, title), h('dl', {}, ...rows.map(([label, value, opt = {}]) => {
-    const body = opt.href ? h('a', { href: opt.href, target: '_blank', rel: 'noreferrer', title: 'Open on OpenStreetMap' }, value) : value;
-    return h('div', {}, h('dt', {}, label), h('dd', { className: opt.warn ? 'warn' : opt.mono ? 'mono' : '' }, body));
-  })));
+// A section holds rows, or a tree of nested values. Long lists start closed.
+function section({ title, rows, tree, closed }) {
+  const body = tree ? treeList(tree) : h('dl', {}, ...rows.map(([label, value, opt = {}]) => {
+    const text = opt.href ? h('a', { href: opt.href, target: '_blank', rel: 'noreferrer', title: 'Open on OpenStreetMap' }, value) : value;
+    return h('div', {}, h('dt', {}, label), h('dd', { className: opt.warn ? 'warn' : opt.mono ? 'mono' : '' }, text));
+  }));
+  if (!closed && !tree) return h('section', {}, h('h3', {}, title), body);
+  return h('details', { className: 'more' }, h('summary', {}, title, rows ? h('small', {}, String(rows.length)) : ''), body);
 }
 
-// Size and duration come from the browser's own decoders.
-function probe(node) {
-  if (!['image', 'audio', 'video'].includes(node.kind)) return [];
+const TREE_LIMIT = 500;
+function treeList(value) {
+  const entries = Object.entries(value);
+  const list = h('ul', { className: 'tree' }, ...entries.slice(0, TREE_LIMIT).map(([key, v]) => {
+    if (v === null || typeof v !== 'object') return h('li', {}, h('b', {}, key), h('span', {}, v === '' ? '(empty)' : String(v)));
+    const n = Object.keys(v).length;
+    const branch = h('details', {}, h('summary', {}, h('b', {}, key), h('small', {}, plural(n, Array.isArray(v) ? 'item' : 'field'))));
+    branch.addEventListener('toggle', () => branch.append(treeList(v)), { once: true }); // built when first opened
+    return h('li', {}, branch);
+  }));
+  if (entries.length > TREE_LIMIT) list.append(h('li', {}, `${(entries.length - TREE_LIMIT).toLocaleString()} more not shown`));
+  return list;
+}
+
+// The size of a picture as this browser shows it.
+function probeImage(node) {
   return new Promise(resolve => {
-    const svg = extOf(node.name) === 'svg';
-    const el = document.createElement(node.kind === 'image' ? 'img' : node.kind);
-    const url = blobUrl(svg ? new Blob([node.file], { type: 'image/svg+xml' }) : node.file);
+    const svg = extOf(node.name) === 'svg', img = new Image();
     const done = () => {
-      const rows = [];
-      const w = el.naturalWidth || el.videoWidth, hgt = el.naturalHeight || el.videoHeight;
-      if (w) rows.push(['Dimensions', `${w} × ${hgt}${svg ? '' : ` (${(w * hgt / 1e6).toFixed(1)} MP)`}`]);
-      if (Number.isFinite(el.duration) && el.duration > 0) {
-        rows.push(['Duration', fmtDuration(el.duration)], ['Average bitrate', `${Math.round(node.file.size * 8 / el.duration / 1000)} kbit/s`]);
-      }
-      resolve(rows);
+      const { naturalWidth: w, naturalHeight: t } = img;
+      resolve(w ? [{ title: 'Image', rows: [['Dimensions', `${w} × ${t}${svg ? '' : ` (${(w * t / 1e6).toFixed(1)} MP)`}`]] }] : []);
     };
-    el.onload = el.onloadedmetadata = el.onerror = done;
+    img.onload = img.onerror = done;
     setTimeout(done, 5000);
-    el.preload = 'metadata';
-    el.src = url;
+    img.src = blobUrl(svg ? new Blob([node.file], { type: 'image/svg+xml' }) : node.file);
   });
 }
 
-async function readMeta(node) {
-  const { file, head, kind, found } = node;
-  if (kind === 'image' && found) return readImage(head);
-  if (kind === 'audio') return readAudio(file, head);
-  if (kind === 'font') return readFont(file, head);
-  if (kind === 'pdf') return ['Document', [['PDF version', /^%PDF-(\d\.\d)/.exec(ascii(head, 0, 10))?.[1] || 'Unknown']]];
-  if (kind === 'zip') {
-    const entries = await readZip(file);
-    const names = new Set(entries.map(e => e.name));
-    const flavour = names.has('AndroidManifest.xml') ? 'Android app' : names.has('word/document.xml') ? 'Word document' : names.has('xl/workbook.xml') ? 'Excel workbook'
-      : names.has('ppt/presentation.xml') ? 'PowerPoint presentation' : names.has('META-INF/container.xml') ? 'EPUB book' : names.has('META-INF/MANIFEST.MF') ? 'Java archive' : null;
-    return ['Archive', [...(flavour ? [['Contains', flavour]] : []), ['Entries', entries.length.toLocaleString()],
-      ['Unpacked size', fmtSize(entries.reduce((n, e) => n + e.size, 0))], ['Encrypted', entries.some(e => e.locked) ? 'Yes' : 'No']]];
+async function readArchive(file) {
+  const entries = await readZip(file), names = new Set(entries.map(e => e.name));
+  const flavour = names.has('AndroidManifest.xml') ? 'Android app' : names.has('word/document.xml') ? 'Word document' : names.has('xl/workbook.xml') ? 'Excel workbook'
+    : names.has('ppt/presentation.xml') ? 'PowerPoint presentation' : names.has('META-INF/container.xml') ? 'EPUB book' : names.has('META-INF/MANIFEST.MF') ? 'Java archive' : null;
+  return [{ title: 'Archive', rows: [...(flavour ? [['Contains', flavour]] : []), ['Entries', entries.length.toLocaleString()],
+    ['Unpacked size', fmtSize(entries.reduce((n, e) => n + e.size, 0))], ['Encrypted', entries.some(e => e.locked) ? 'Yes' : 'No']] }];
+}
+
+function readTextFacts({ file, text: { text, encoding } }) {
+  const crlf = (text.match(/\r\n/g) || []).length, lf = (text.match(/\n/g) || []).length - crlf;
+  const partial = file.size > HEAD ? ' in the first 1 MB' : '';
+  return [{ title: 'Text', rows: [['Encoding', encoding],
+    ['Lines', (crlf + lf + (/\n$/.test(text) ? 0 : 1)).toLocaleString() + partial],
+    ['Words', (text.match(/\S+/g) || []).length.toLocaleString() + partial],
+    ['Line endings', crlf && lf ? 'Mixed CRLF and LF' : crlf ? 'CRLF (Windows)' : lf ? 'LF (Unix)' : 'None']] }];
+}
+
+// JSON and XML as a tree that opens one level at a time.
+async function readStructure(node) {
+  const json = /^(json|geojson|webmanifest)$/.test(extOf(node.name)), xml = /^\s*<(\?xml|svg)/.test(node.text.text) || extOf(node.name) === 'xml';
+  if ((!json && !xml) || node.file.size > 20 << 20) return [];
+  const text = node.file.size > HEAD ? decodeText(await readSlice(node.file, 0, node.file.size), false).text : node.text.text;
+  try {
+    const value = json ? JSON.parse(text.replace(/^\ufeff/, '')) : xmlTree(text);
+    return value && typeof value === 'object' ? [{ title: 'Structure', tree: value }] : [];
+  } catch (error) {
+    return [{ title: 'Structure', rows: [['Error', json ? `Not valid JSON: ${error.message}` : `${error.message}.`, { warn: true }]] }];
   }
-  if (found?.label === 'ELF executable') return readElf(head);
-  if (node.text && file.size) {
-    const text = node.text.text;
-    const crlf = (text.match(/\r\n/g) || []).length, lf = (text.match(/\n/g) || []).length - crlf;
-    const partial = file.size > HEAD ? ' in the first 1 MB' : '';
-    return ['Text', [['Encoding', node.text.encoding],
-      ['Lines', (crlf + lf + (/\n$/.test(text) ? 0 : 1)).toLocaleString() + partial],
-      ['Words', (text.match(/\S+/g) || []).length.toLocaleString() + partial],
-      ['Line endings', crlf && lf ? 'Mixed CRLF and LF' : crlf ? 'CRLF (Windows)' : lf ? 'LF (Unix)' : 'None']]];
-  }
-  return null;
+}
+
+// The readers that apply to a file, in the order their results are shown.
+function readersFor(node) {
+  const { file, head, kind, found, text } = node;
+  if (!file.size) return [];
+  if (kind === 'image' && found) return [() => probeImage(node), () => readImage(file, head), () => readMedia(file, false)];
+  if (kind === 'audio' || kind === 'video') return [() => readMedia(file, true)];
+  if (kind === 'font') return [() => readFont(file, head)];
+  if (kind === 'pdf') return [() => readPdf(file, head)];
+  if (kind === 'zip') return [() => readArchive(file)];
+  if (found?.label === 'ELF executable') return [() => readElf(file, head)];
+  if (text) return [...(kind === 'image' ? [() => probeImage(node)] : []), () => readTextFacts(node), () => readStructure(node)];
+  return [];
 }
 
 const HASH_AUTO = 32 << 20, HASH_MAX = 512 << 20;
@@ -491,16 +516,21 @@ async function showDetails(node, panel, id) {
     ['MIME type', file.type || 'Not known to the browser'],
     ...(mismatch ? [['Check', `The name ends in .${ext}, but the contents are a ${found.label}.`, { warn: true }]] : [])
   ];
-  const view = h('div', { className: 'details' }, section('File', rows));
+  const view = h('div', { className: 'details' }, section({ title: 'File', rows }));
+  const busy = h('p', { className: 'busy' }, 'Reading metadata…');
   panel.append(view);
-
-  const [size, meta] = await Promise.all([
-    probe(node),
-    readMeta(node).catch(error => { console.warn('Metadata:', error); return ['Metadata', [['Error', 'The metadata is damaged or in an unknown layout.', { warn: true }]]]; })
-  ]);
-  if (id !== job) return;
-  if (size.length) view.append(section({ image: 'Image', audio: 'Playback', video: 'Video' }[node.kind], size));
-  if (meta?.[1].length) view.append(section(...meta));
+  view.append(busy);
+  for (const read of readersFor(node)) {
+    let sections;
+    try { sections = await read(); }
+    catch (error) {
+      console.warn('Metadata:', error);
+      sections = [{ title: 'Metadata', rows: [['Error', 'Part of the metadata is damaged or in an unknown layout.', { warn: true }]] }];
+    }
+    if (id !== job) return;
+    busy.before(...sections.filter(s => s.tree || s.rows.length).map(section));
+  }
+  busy.remove();
 
   if (!crypto.subtle || file.size > HASH_MAX) return;
   const hash = async () => {
@@ -509,7 +539,7 @@ async function showDetails(node, panel, id) {
       const sum = new Uint8Array(await crypto.subtle.digest(name, data));
       return [name, Array.from(sum, b => b.toString(16).padStart(2, '0')).join(''), { mono: true }];
     }));
-    if (id === job) view.append(section('Checksums', sums));
+    if (id === job) view.append(section({ title: 'Checksums', rows: sums }));
   };
   if (file.size <= HASH_AUTO) await hash();
   else {
@@ -694,7 +724,7 @@ $('installBtn').onclick = async () => {
 };
 
 const CACHE_PREFIX = 'filewv-static-';
-const APP_FILES = ['./', 'style.css', 'meta.js', 'main.js', 'site.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const APP_FILES = ['./', 'style.css', 'tables.js', 'meta.js', 'main.js', 'vendor/mediainfo.min.js', 'vendor/MediaInfoModule.wasm', 'vendor/pdf-lib.min.js', 'site.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 // Download everything before touching the cache, so a failed update leaves the offline copy intact.
 $('updateBtn').onclick = async () => {
