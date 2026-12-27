@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>OBD2</title>
+  <meta name="description" content="Live OBD-II vehicle telemetry over Bluetooth Low Energy.">
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="OBD2">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css?v=20261227">
+</head>
+<body>
+  <svg width="0" height="0" class="symbol-sheet" aria-hidden="true">
+    <symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+    <symbol id="i-disconnect" viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8M5 12H2M22 12h-3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M5 17v2M19 17v2M5 12h14"/><circle cx="7" cy="15" r="1"/><circle cx="17" cy="15" r="1"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3L2.5 20h19L12 3zM12 9v5M12 17v.5"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M4 20h16"/></symbol>
+  </svg>
+
+  <main class="app" id="app">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Open menu">
+        <svg><use href="#i-menu"/></svg>
+      </button>
+      <div class="brand">
+        <span class="brand-mark">OBD</span>
+        <span class="brand-sub">LIVE</span>
+      </div>
+      <div class="status" id="status" data-state="disconnected">
+        <span class="status-dot"></span><span id="statusText">Disconnected</span>
+      </div>
+    </header>
+
+    <section class="summary" aria-label="Primary readings">
+      <article class="hero-card rpm-card">
+        <span class="card-label">Engine speed</span>
+        <div class="hero-value"><strong id="rpmValue">---</strong><span>rpm</span></div>
+        <div class="bar"><span id="rpmBar"></span></div>
+      </article>
+      <article class="hero-card speed-card">
+        <span class="card-label">Vehicle speed</span>
+        <div class="hero-value"><strong id="speedValue">---</strong><span id="speedUnit">km/h</span></div>
+        <div class="bar"><span id="speedBar"></span></div>
+      </article>
+    </section>
+
+    <section class="vehicle-strip" aria-label="Vehicle information">
+      <div><span>VIN</span><strong id="vinValue">—</strong></div>
+      <div><span>Protocol</span><strong id="protocolValue">—</strong></div>
+      <div><span>Voltage</span><strong id="voltageValue">—</strong></div>
+    </section>
+
+    <section class="readings" id="readings" aria-label="Vehicle readings">
+      <article class="metric" data-pid="05"><div class="metric-head"><span>Coolant</span><small id="coolantStatus">Waiting</small></div><strong id="coolantValue">---</strong><span class="unit">°C</span></article>
+      <article class="metric" data-pid="04"><div class="metric-head"><span>Engine load</span><small id="loadStatus">Waiting</small></div><strong id="loadValue">---</strong><span class="unit">%</span></article>
+      <article class="metric" data-pid="0B"><div class="metric-head"><span>Manifold pressure</span><small id="mapStatus">Waiting</small></div><strong id="mapValue">---</strong><span class="unit">kPa</span></article>
+      <article class="metric" data-pid="0F"><div class="metric-head"><span>Intake air</span><small id="iatStatus">Waiting</small></div><strong id="iatValue">---</strong><span class="unit">°C</span></article>
+      <article class="metric" data-pid="11"><div class="metric-head"><span>Throttle</span><small id="throttleStatus">Waiting</small></div><strong id="throttleValue">---</strong><span class="unit">%</span></article>
+      <article class="metric" data-pid="21"><div class="metric-head"><span>Distance since MIL</span><small>On demand</small></div><strong id="milDistanceValue">---</strong><span class="unit">km</span></article>
+      <article class="metric" data-pid="2F"><div class="metric-head"><span>Fuel tank</span><small id="tankStatus">Waiting</small></div><strong id="tankValue">---</strong><span class="unit">%</span></article>
+      <article class="metric" data-pid="46"><div class="metric-head"><span>Ambient air</span><small id="ambientStatus">Waiting</small></div><strong id="ambientValue">---</strong><span class="unit">°C</span></article>
+    </section>
+
+    <section class="diagnostics" id="diagnostics">
+      <button class="diagnostic-btn" id="dtcBtn" type="button">
+        <svg><use href="#i-warning"/></svg>
+        <span><strong id="dtcTitle">Diagnostic trouble codes</strong><small id="dtcDetail">Read stored and pending codes</small></span>
+      </button>
+    </section>
+
+    <footer class="connect-bar">
+      <button class="connect-btn" id="connectBtn" type="button">
+        <svg><use href="#i-bluetooth"/></svg>
+        <span>Connect vehicle</span>
+      </button>
+    </footer>
+  </main>
+
+  <dialog class="sheet" id="menu">
+    <div class="sheet-inner">
+      <div class="sheet-grabber"></div>
+      <header class="sheet-head">
+        <h2>OBD2 settings</h2>
+        <button class="icon-btn" id="menuClose" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <label class="option-row">
+          <span><strong>Speed unit</strong><small>Display vehicle speed</small></span>
+          <select id="speedUnitSelect"><option value="kmh">km/h</option><option value="mph">mph</option></select>
+        </label>
+        <label class="option-row">
+          <span><strong>Polling interval</strong><small>Time between reading cycles</small></span>
+          <select id="intervalSelect"><option value="500">0.5 seconds</option><option value="1000" selected>1 second</option><option value="2000">2 seconds</option></select>
+        </label>
+        <button class="action" id="retryBtn" type="button"><svg><use href="#i-refresh"/></svg><span>Reset adapter<small>Reinitialize the ELM327 connection</small></span></button>
+        <button class="action" id="disconnectBtn" type="button" disabled><svg><use href="#i-disconnect"/></svg><span>Disconnect<small>Close the Bluetooth connection</small></span></button>
+        <button class="action" id="installBtn" type="button"><svg><use href="#i-install"/></svg><span>Install app<small>Add OBD2 to this device</small></span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="dtcSheet">
+    <div class="sheet-inner">
+      <div class="sheet-grabber"></div>
+      <header class="sheet-head">
+        <h2>Diagnostic trouble codes</h2>
+        <button class="icon-btn" id="dtcClose" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      </header>
+      <div class="sheet-body" id="dtcBody">
+        <p class="empty-state">Connect to a vehicle to read codes.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="main.js?v=20261227"></script>
+</body>
+</html>
