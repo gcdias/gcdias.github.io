@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BTInfo</title>
+  <meta name="description" content="Scan nearby Bluetooth Low Energy devices and inspect their signal, services and characteristics.">
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BTInfo">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" class="symbol-sheet" aria-hidden="true">
+    <symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M4 20h16"/></symbol>
+  </svg>
+
+  <main class="app">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Settings and help"><svg><use href="#i-menu"/></svg></button>
+      <h1>BTInfo <span id="count">0</span></h1>
+      <div class="status" id="status" data-state="idle"><span class="status-dot"></span><span id="statusText">Idle</span></div>
+    </header>
+
+    <div class="tools">
+      <input id="search" type="search" placeholder="Filter by name, vendor, protocol" aria-label="Filter devices" autocomplete="off">
+      <select id="sort" aria-label="Sort devices">
+        <option value="signal">Signal</option><option value="name">Name</option><option value="found">Found</option>
+      </select>
+    </div>
+
+    <section class="content">
+      <div class="notice" id="notice" hidden><span id="noticeText"></span><button id="noticeBtn" type="button">Help</button></div>
+      <div class="list" id="list"></div>
+      <div class="empty-state" id="empty"><svg><use href="#i-bluetooth"/></svg><p id="emptyText"></p></div>
+    </section>
+
+    <footer class="scan-bar">
+      <button class="primary" id="scanBtn" type="button"><svg><use href="#i-bluetooth"/></svg><span id="scanLabel">Scan nearby</span></button>
+      <button class="secondary" id="pickBtn" type="button" aria-label="Choose a device" title="Choose a device" hidden><svg><use href="#i-plus"/></svg></button>
+    </footer>
+  </main>
+
+  <dialog class="sheet" id="details" aria-labelledby="detailsTitle">
+    <header class="sheet-head">
+      <h2 id="detailsTitle"></h2>
+      <button class="icon-btn close" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sheet-body">
+      <dl id="summary"></dl>
+      <h3>Protocols and services</h3>
+      <div class="tags" id="protocols"></div>
+      <h3>Characteristics</h3>
+      <button class="primary small" id="inspectBtn" type="button"><span id="inspectLabel"></span></button>
+      <div id="gatt"></div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="menu" aria-labelledby="menuTitle">
+    <header class="sheet-head">
+      <h2 id="menuTitle">Settings and help</h2>
+      <button class="icon-btn close" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sheet-body">
+      <label class="option-row"><span><strong>Named devices only</strong><small>Hide devices without a name</small></span><input id="named" type="checkbox"></label>
+      <label class="option-col"><span><strong>Custom service UUIDs</strong><small>Browsers only reveal services that were asked for. Applies the next time you choose the device.</small></span>
+        <textarea id="services" rows="2" spellcheck="false" placeholder="FFB0, 12345678-1234-1234-1234-1234567890ab"></textarea></label>
+      <button class="action" id="clearBtn" type="button"><svg><use href="#i-trash"/></svg><span>Clear list<small>Forget the devices found so far</small></span></button>
+      <button class="action" id="installBtn" type="button"><svg><use href="#i-install"/></svg><span>Install app<small>Add BTInfo to this device</small></span></button>
+      <h3>Enable live scanning</h3>
+      <p>Listing everything nearby, with signal strength, is an experimental browser feature. In Chrome or Edge, open this address, enable the flag and restart:</p>
+      <p><code>chrome://flags/#enable-experimental-web-platform-features</code></p>
+      <p>Android also needs Location switched on. Without the flag, you can still choose devices one at a time and read their services.</p>
+      <h3>What browsers hide</h3>
+      <p><strong>MAC address.</strong> Web pages get a random ID instead. BTInfo shows the MAC when the device publishes it. Many phones and wearables also rotate their address.</p>
+      <p><strong>Bluetooth Classic.</strong> Only Bluetooth Low Energy devices appear, so some speakers, headsets and car kits will be missing.</p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="data.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
