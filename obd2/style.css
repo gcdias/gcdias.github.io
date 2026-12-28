@@ -96,7 +96,7 @@ select { height: 40px; max-width: 180px; border: 1px solid var(--line); border-r
 input { height: 40px; max-width: 180px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 0 8px; }
 .action { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; }
 .action:hover { background: var(--panel); }
-.action svg { color: var(--accent); }
+.action svg { flex: none; color: var(--accent); }
 .action span { display: flex; flex-direction: column; }
 .action small { color: var(--muted); }
 .action:disabled { opacity: .4; cursor: default; }

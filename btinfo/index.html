@@ -20,6 +20,7 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
     <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M4 20h16"/></symbol>
   </svg>
 
@@ -74,6 +75,7 @@
       <label class="option-col"><span><strong>Custom service UUIDs</strong><small>Browsers only reveal services that were asked for. Applies the next time you choose the device.</small></span>
         <textarea id="services" rows="2" spellcheck="false" placeholder="FFB0, 12345678-1234-1234-1234-1234567890ab"></textarea></label>
       <button class="action" id="clearBtn" type="button"><svg><use href="#i-trash"/></svg><span>Clear list<small>Forget the devices found so far</small></span></button>
+      <button class="action" id="updateBtn" type="button"><svg><use href="#i-refresh"/></svg><span>Reload from source<small id="updateHint">Download the latest version of the app</small></span></button>
       <button class="action" id="installBtn" type="button"><svg><use href="#i-install"/></svg><span>Install app<small>Add BTInfo to this device</small></span></button>
       <h3>Enable live scanning</h3>
       <p>Listing everything nearby, with signal strength, is an experimental browser feature. In Chrome or Edge, open this address, enable the flag and restart:</p>

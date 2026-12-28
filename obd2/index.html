@@ -11,7 +11,7 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="style.css?v=20261228">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <svg width="0" height="0" class="symbol-sheet" aria-hidden="true">
@@ -115,6 +115,7 @@
         </label>
         <button class="action" id="retryBtn" type="button"><svg><use href="#i-refresh"/></svg><span>Reset adapter<small>Reinitialize the ELM327 connection</small></span></button>
         <button class="action" id="disconnectBtn" type="button" disabled><svg><use href="#i-disconnect"/></svg><span>Disconnect<small>Close the Bluetooth connection</small></span></button>
+        <button class="action" id="updateBtn" type="button"><svg><use href="#i-refresh"/></svg><span>Reload from source<small id="updateHint">Download the latest version of the app. Disconnects the vehicle.</small></span></button>
         <button class="action" id="installBtn" type="button"><svg><use href="#i-install"/></svg><span>Install app<small>Add OBD2 to this device</small></span></button>
       </div>
     </div>
@@ -134,6 +135,6 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="main.js?v=20261228"></script>
+  <script src="main.js"></script>
 </body>
 </html>

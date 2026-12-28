@@ -576,6 +576,56 @@ bt?.getDevices?.().then(devices => {
 }).catch(console.warn);
 updateScanUI();
 
+const CACHE_PREFIX = 'btinfo-static-';
+const APP_FILES = ['./', 'style.css', 'data.js', 'main.js', 'site.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+
+// Download everything before touching the cache, so a failed update leaves the offline copy intact.
+async function reloadFromSource() {
+  const button = $('updateBtn');
+  const hint = $('updateHint');
+  button.disabled = true;
+  hint.textContent = 'Downloading…';
+  try {
+    const fresh = await Promise.all(APP_FILES.map(async path => {
+      const response = await fetch(path, { cache: 'reload' });
+      if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+      return [path, response];
+    }));
+    if ('caches' in window) {
+      for (const key of (await caches.keys()).filter(k => k.startsWith(CACHE_PREFIX))) {
+        const cache = await caches.open(key);
+        await Promise.all(fresh.map(([path, response]) => cache.put(path, response.clone())));
+      }
+    }
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) {
+      await reg.update().catch(() => {});
+      await activateWaiting(reg);
+    }
+    location.reload();
+  } catch (error) {
+    console.error('Reload from source failed:', error);
+    hint.textContent = 'Could not download the app. Check your connection and try again.';
+    button.disabled = false;
+  }
+}
+$('updateBtn').addEventListener('click', reloadFromSource);
+
+// Resolves once a newly downloaded worker controls the page, or right away when there is none.
+function activateWaiting(reg) {
+  const worker = reg.installing || reg.waiting;
+  if (!worker) return Promise.resolve();
+  return new Promise(resolve => {
+    const go = () => {
+      if (worker.state === 'installed') worker.postMessage('skip-waiting');
+      if (worker.state === 'activated' || worker.state === 'redundant') resolve();
+    };
+    worker.addEventListener('statechange', go);
+    go();
+    setTimeout(resolve, 8000);
+  });
+}
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./serviceWorker.js', { scope: './' }).catch(console.error);
 }

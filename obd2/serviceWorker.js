@@ -1,5 +1,5 @@
 const PREFIX = 'obd2-static-';
-const CACHE = `${PREFIX}v2`;
+const CACHE = `${PREFIX}v3`;
 const ASSETS = [
   './',
   'style.css',
@@ -27,6 +27,10 @@ self.addEventListener('activate', event => {
   );
 });
 
+self.addEventListener('message', event => {
+  if (event.data === 'skip-waiting') self.skipWaiting();
+});
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
@@ -38,6 +42,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.open(CACHE).then(cache => cache.match('./')).then(hit => hit || fetch(request)));
     return;
   }
+  // "Reload from source" fetches with "reload" to bypass this cache
   if (request.cache === 'reload' || request.cache === 'no-store') return;
   event.respondWith(caches.open(CACHE).then(cache => cache.match(request)).then(hit => hit || fetch(request)));
 });
