@@ -15,6 +15,8 @@ const el = {
   menu: $('menu'), menuBtn: $('menuBtn'), menuClose: $('menuClose'),
   disconnectBtn: $('disconnectBtn'), retryBtn: $('retryBtn'), installBtn: $('installBtn'),
   intervalSelect: $('intervalSelect'), speedUnitSelect: $('speedUnitSelect'),
+  deviceFilterSelect: $('deviceFilterSelect'), deviceFilterValue: $('deviceFilterValue'),
+  deviceFilterValueRow: $('deviceFilterValueRow'), deviceFilterValueHelp: $('deviceFilterValueHelp'),
   rpmValue: $('rpmValue'), rpmBar: $('rpmBar'),
   speedValue: $('speedValue'), speedUnit: $('speedUnit'), speedBar: $('speedBar'),
   vinValue: $('vinValue'), protocolValue: $('protocolValue'), voltageValue: $('voltageValue'),
@@ -54,9 +56,11 @@ function loadSettings() {
     return {
       interval: Number(saved.interval) || 1000,
       speedUnit: saved.speedUnit === 'mph' ? 'mph' : 'kmh',
+      deviceFilter: ['all', 'compatible', 'name', 'address'].includes(saved.deviceFilter) ? saved.deviceFilter : 'all',
+      deviceFilterValue: typeof saved.deviceFilterValue === 'string' ? saved.deviceFilterValue : '',
     };
   } catch {
-    return { interval: 1000, speedUnit: 'kmh' };
+    return { interval: 1000, speedUnit: 'kmh', deviceFilter: 'all', deviceFilterValue: '' };
   }
 }
 
@@ -110,6 +114,54 @@ function markLive(name) {
   if (status) status.textContent = 'Live';
 }
 
+function deviceFilterValues() {
+  return settings.deviceFilterValue
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean);
+}
+
+function normalizeBluetoothAddress(value) {
+  return String(value || '').toLowerCase().replace(/[^a-f0-9]/g, '');
+}
+
+function matchesAddressOrName(device) {
+  const values = deviceFilterValues();
+  if (!values.length) return false;
+  const name = (device.name || '').toLowerCase();
+  const id = normalizeBluetoothAddress(device.id);
+  return values.some(value => {
+    const normalized = normalizeBluetoothAddress(value);
+    return name.includes(value.toLowerCase()) ||
+      (normalized.length >= 12 && id.includes(normalized));
+  });
+}
+
+function bluetoothRequestOptions() {
+  const options = { optionalServices: COMMON_OPTIONAL_SERVICES };
+  const values = deviceFilterValues();
+
+  if (settings.deviceFilter === 'compatible') {
+    return {
+      ...options,
+      filters: [
+        { services: [0xffe0] },
+        { services: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] },
+        { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] },
+      ],
+    };
+  }
+
+  if (settings.deviceFilter === 'name' && values.length) {
+    return {
+      ...options,
+      filters: values.slice(0, 10).map(value => ({ namePrefix: value })),
+    };
+  }
+
+  return { ...options, acceptAllDevices: true };
+}
+
 async function connect() {
   if (!navigator.bluetooth) {
     toast('Web Bluetooth is unavailable. Use Chrome or Edge on HTTPS or localhost.');
@@ -122,10 +174,18 @@ async function connect() {
   try {
     setStatus('connecting', 'Selecting adapter');
     el.connectBtn.disabled = true;
-    device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: COMMON_OPTIONAL_SERVICES,
-    });
+    if ((settings.deviceFilter === 'name' || settings.deviceFilter === 'address') && !deviceFilterValues().length) {
+      toast('Enter at least one name prefix or address before connecting.');
+      setStatus('disconnected', 'Disconnected');
+      return;
+    }
+    device = await navigator.bluetooth.requestDevice(bluetoothRequestOptions());
+    if (settings.deviceFilter === 'address' && !matchesAddressOrName(device)) {
+      toast('Selected device does not match the configured filter.');
+      setStatus('disconnected', 'Disconnected');
+      device = null;
+      return;
+    }
     await openDevice();
   } catch (error) {
     if (error.name !== 'NotFoundError') {
@@ -524,6 +584,32 @@ el.dtcClose.addEventListener('click', () => el.dtcSheet.close());
 el.speedUnitSelect.value = settings.speedUnit;
 el.intervalSelect.value = String(settings.interval);
 el.speedUnit.textContent = settings.speedUnit === 'mph' ? 'mph' : 'km/h';
+el.deviceFilterSelect.value = settings.deviceFilter;
+el.deviceFilterValue.value = settings.deviceFilterValue;
+
+function updateDeviceFilterUI() {
+  const mode = el.deviceFilterSelect.value;
+  el.deviceFilterValueRow.hidden = mode === 'all' || mode === 'compatible';
+  if (mode === 'name') {
+    el.deviceFilterValueHelp.textContent = 'Comma-separated name prefixes';
+    el.deviceFilterValue.placeholder = 'OBD, ELM, Vgate';
+  } else if (mode === 'address') {
+    el.deviceFilterValueHelp.textContent = 'Names or MAC-style addresses (best-effort)';
+    el.deviceFilterValue.placeholder = 'OBD, AA:BB:CC:DD:EE:FF';
+  }
+}
+
+updateDeviceFilterUI();
+
+el.deviceFilterSelect.addEventListener('change', () => {
+  settings.deviceFilter = el.deviceFilterSelect.value;
+  updateDeviceFilterUI();
+  saveSettings();
+});
+el.deviceFilterValue.addEventListener('change', () => {
+  settings.deviceFilterValue = el.deviceFilterValue.value;
+  saveSettings();
+});
 
 el.speedUnitSelect.addEventListener('change', () => {
   settings.speedUnit = el.speedUnitSelect.value;
