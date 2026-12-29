@@ -1,5 +1,5 @@
 const PREFIX = 'btinfo-static-';
-const CACHE = `${PREFIX}v2`;
+const CACHE = `${PREFIX}v3`;
 const ASSETS = [
   './',
   'style.css',

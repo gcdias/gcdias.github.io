@@ -24,8 +24,12 @@ let pointerDown = false;
 /* ---------- helpers ---------- */
 
 function loadSettings() {
-  const defaults = { sort: 'signal', named: false, services: '' };
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch { return defaults; }
+  const defaults = { sort: 'signal', show: 'all', showText: '', services: '' };
+  try {
+    // "named" was a checkbox before "show" replaced it
+    const { named, ...saved } = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+    return { ...defaults, ...(named && { show: 'named' }), ...saved };
+  } catch { return defaults; }
 }
 
 function saveSettings() {
@@ -222,12 +226,21 @@ const SORTS = {
   found: () => 0,
 };
 
+const matchesText = (entry, query) => !query
+  || [entry.name, entry.mac, vendorOf(entry), ...protocolsOf(entry)].join(' ').toLowerCase().includes(query);
+
+const SHOW = {
+  all: () => true,
+  named: entry => !!entry.name,
+  unknown: entry => !entry.name,
+  text: entry => matchesText(entry, settings.showText.trim().toLowerCase()),
+};
+
 function render() {
   const query = $('search').value.trim().toLowerCase();
-  const visible = [...entries.values()].filter(entry => {
-    if (settings.named && !entry.name) return false;
-    return !query || [entry.name, entry.mac, vendorOf(entry), ...protocolsOf(entry)].join(' ').toLowerCase().includes(query);
-  }).sort(SORTS[settings.sort] || SORTS.signal);
+  const shown = SHOW[settings.show] || SHOW.all;
+  const visible = [...entries.values()].filter(entry => shown(entry) && matchesText(entry, query))
+    .sort(SORTS[settings.sort] || SORTS.signal);
 
   visible.forEach(updateRow);
   const list = $('list');
@@ -527,8 +540,16 @@ for (const dialog of document.querySelectorAll('dialog')) {
 $('menuBtn').addEventListener('click', () => $('menu').showModal());
 $('sort').value = settings.sort;
 $('sort').addEventListener('change', () => { settings.sort = $('sort').value; saveSettings(); render(); });
-$('named').checked = settings.named;
-$('named').addEventListener('change', () => { settings.named = $('named').checked; saveSettings(); render(); });
+$('show').value = settings.show;
+$('showText').value = settings.showText;
+$('showText').hidden = settings.show !== 'text';
+$('show').addEventListener('change', () => {
+  settings.show = $('show').value;
+  $('showText').hidden = settings.show !== 'text';
+  saveSettings();
+  render();
+});
+$('showText').addEventListener('input', () => { settings.showText = $('showText').value; saveSettings(); render(); });
 $('services').value = settings.services;
 $('services').addEventListener('change', () => {
   settings.services = $('services').value;

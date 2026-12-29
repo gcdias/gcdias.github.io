@@ -103,7 +103,7 @@ dd small { display: block; margin-top: 2px; color: var(--muted); }
 .char output { display: block; margin-top: 6px; color: var(--green); overflow-wrap: anywhere; }
 
 .option-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
-.option-row input { width: 22px; height: 22px; accent-color: var(--accent); }
+#showText { width: 100%; margin-bottom: 8px; }
 .option-col { display: grid; gap: 8px; padding: 8px 0; }
 .option-row span, .option-col span, .action span { display: flex; flex-direction: column; }
 .sheet small { color: var(--muted); }

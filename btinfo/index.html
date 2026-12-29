@@ -71,7 +71,11 @@
       <button class="icon-btn close" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
     </header>
     <div class="sheet-body">
-      <label class="option-row"><span><strong>Named devices only</strong><small>Hide devices without a name</small></span><input id="named" type="checkbox"></label>
+      <label class="option-row"><span><strong>Show devices</strong><small>Unknown devices have no name</small></span>
+        <select id="show">
+          <option value="all">All devices</option><option value="named">Only named devices</option><option value="unknown">Only unknown devices</option><option value="text">Filter by text</option>
+        </select></label>
+      <input id="showText" type="search" placeholder="Name, vendor, MAC or protocol" aria-label="Show devices containing this text" autocomplete="off" hidden>
       <label class="option-col"><span><strong>Custom service UUIDs</strong><small>Browsers only reveal services that were asked for. Applies the next time you choose the device.</small></span>
         <textarea id="services" rows="2" spellcheck="false" placeholder="FFB0, 12345678-1234-1234-1234-1234567890ab"></textarea></label>
       <button class="action" id="clearBtn" type="button"><svg><use href="#i-trash"/></svg><span>Clear list<small>Forget the devices found so far</small></span></button>
