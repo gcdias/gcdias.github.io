@@ -101,17 +101,13 @@
           <select id="intervalSelect"><option value="500">0.5 seconds</option><option value="1000" selected>1 second</option><option value="2000">2 seconds</option></select>
         </label>
         <label class="option-row">
-          <span><strong>Bluetooth filter</strong><small>Limit the devices shown by the browser</small></span>
+          <span><strong>Bluetooth filter</strong><small>Unknown devices have no name and are checked after you choose one</small></span>
           <select id="deviceFilterSelect">
             <option value="all">All devices</option>
-            <option value="compatible">OBD-compatible services</option>
-            <option value="name">Name prefixes</option>
-            <option value="address">Name or address</option>
+            <option value="named">Only named devices</option>
+            <option value="unknown">Only unknown devices</option>
+            <option value="compatible">OBD2 compatible</option>
           </select>
-        </label>
-        <label class="option-row" id="deviceFilterValueRow">
-          <span><strong>Filter values</strong><small id="deviceFilterValueHelp">Comma-separated name prefixes</small></span>
-          <input id="deviceFilterValue" type="text" autocomplete="off" placeholder="OBD, ELM, Vgate">
         </label>
         <button class="action" id="retryBtn" type="button"><svg><use href="#i-refresh"/></svg><span>Reset adapter<small>Reinitialize the ELM327 connection</small></span></button>
         <button class="action" id="disconnectBtn" type="button" disabled><svg><use href="#i-disconnect"/></svg><span>Disconnect<small>Close the Bluetooth connection</small></span></button>

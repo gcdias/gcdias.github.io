@@ -15,8 +15,7 @@ const el = {
   menu: $('menu'), menuBtn: $('menuBtn'), menuClose: $('menuClose'),
   disconnectBtn: $('disconnectBtn'), retryBtn: $('retryBtn'), installBtn: $('installBtn'),
   intervalSelect: $('intervalSelect'), speedUnitSelect: $('speedUnitSelect'),
-  deviceFilterSelect: $('deviceFilterSelect'), deviceFilterValue: $('deviceFilterValue'),
-  deviceFilterValueRow: $('deviceFilterValueRow'), deviceFilterValueHelp: $('deviceFilterValueHelp'),
+  deviceFilterSelect: $('deviceFilterSelect'),
   rpmValue: $('rpmValue'), rpmBar: $('rpmBar'),
   speedValue: $('speedValue'), speedUnit: $('speedUnit'), speedBar: $('speedBar'),
   vinValue: $('vinValue'), protocolValue: $('protocolValue'), voltageValue: $('voltageValue'),
@@ -56,11 +55,10 @@ function loadSettings() {
     return {
       interval: Number(saved.interval) || 1000,
       speedUnit: saved.speedUnit === 'mph' ? 'mph' : 'kmh',
-      deviceFilter: ['all', 'compatible', 'name', 'address'].includes(saved.deviceFilter) ? saved.deviceFilter : 'all',
-      deviceFilterValue: typeof saved.deviceFilterValue === 'string' ? saved.deviceFilterValue : '',
+      deviceFilter: ['all', 'named', 'unknown', 'compatible'].includes(saved.deviceFilter) ? saved.deviceFilter : 'all',
     };
   } catch {
-    return { interval: 1000, speedUnit: 'kmh', deviceFilter: 'all', deviceFilterValue: '' };
+    return { interval: 1000, speedUnit: 'kmh', deviceFilter: 'all' };
   }
 }
 
@@ -114,32 +112,11 @@ function markLive(name) {
   if (status) status.textContent = 'Live';
 }
 
-function deviceFilterValues() {
-  return settings.deviceFilterValue
-    .split(',')
-    .map(value => value.trim())
-    .filter(Boolean);
-}
-
-function normalizeBluetoothAddress(value) {
-  return String(value || '').toLowerCase().replace(/[^a-f0-9]/g, '');
-}
-
-function matchesAddressOrName(device) {
-  const values = deviceFilterValues();
-  if (!values.length) return false;
-  const name = (device.name || '').toLowerCase();
-  const id = normalizeBluetoothAddress(device.id);
-  return values.some(value => {
-    const normalized = normalizeBluetoothAddress(value);
-    return name.includes(value.toLowerCase()) ||
-      (normalized.length >= 12 && id.includes(normalized));
-  });
-}
+// The browser has no "has a name" filter, so accept a name starting with any printable ASCII character
+const NAMED_FILTERS = Array.from({ length: 95 }, (_, i) => ({ namePrefix: String.fromCharCode(32 + i) }));
 
 function bluetoothRequestOptions() {
   const options = { optionalServices: COMMON_OPTIONAL_SERVICES };
-  const values = deviceFilterValues();
 
   if (settings.deviceFilter === 'compatible') {
     return {
@@ -152,13 +129,9 @@ function bluetoothRequestOptions() {
     };
   }
 
-  if (settings.deviceFilter === 'name' && values.length) {
-    return {
-      ...options,
-      filters: values.slice(0, 10).map(value => ({ namePrefix: value })),
-    };
-  }
+  if (settings.deviceFilter === 'named') return { ...options, filters: NAMED_FILTERS };
 
+  // "unknown" cannot be expressed as a browser filter; connect() checks the chosen device instead
   return { ...options, acceptAllDevices: true };
 }
 
@@ -174,14 +147,9 @@ async function connect() {
   try {
     setStatus('connecting', 'Selecting adapter');
     el.connectBtn.disabled = true;
-    if ((settings.deviceFilter === 'name' || settings.deviceFilter === 'address') && !deviceFilterValues().length) {
-      toast('Enter at least one name prefix or address before connecting.');
-      setStatus('disconnected', 'Disconnected');
-      return;
-    }
     device = await navigator.bluetooth.requestDevice(bluetoothRequestOptions());
-    if (settings.deviceFilter === 'address' && !matchesAddressOrName(device)) {
-      toast('Selected device does not match the configured filter.');
+    if (settings.deviceFilter === 'unknown' && device.name) {
+      toast(`"${device.name}" has a name. Choose an unknown device or change the Bluetooth filter.`);
       setStatus('disconnected', 'Disconnected');
       device = null;
       return;
@@ -585,32 +553,11 @@ el.speedUnitSelect.value = settings.speedUnit;
 el.intervalSelect.value = String(settings.interval);
 el.speedUnit.textContent = settings.speedUnit === 'mph' ? 'mph' : 'km/h';
 el.deviceFilterSelect.value = settings.deviceFilter;
-el.deviceFilterValue.value = settings.deviceFilterValue;
-
-function updateDeviceFilterUI() {
-  const mode = el.deviceFilterSelect.value;
-  el.deviceFilterValueRow.hidden = mode === 'all' || mode === 'compatible';
-  if (mode === 'name') {
-    el.deviceFilterValueHelp.textContent = 'Comma-separated name prefixes';
-    el.deviceFilterValue.placeholder = 'OBD, ELM, Vgate';
-  } else if (mode === 'address') {
-    el.deviceFilterValueHelp.textContent = 'Names or MAC-style addresses (best-effort)';
-    el.deviceFilterValue.placeholder = 'OBD, AA:BB:CC:DD:EE:FF';
-  }
-}
-
-updateDeviceFilterUI();
 
 el.deviceFilterSelect.addEventListener('change', () => {
   settings.deviceFilter = el.deviceFilterSelect.value;
-  updateDeviceFilterUI();
   saveSettings();
 });
-el.deviceFilterValue.addEventListener('change', () => {
-  settings.deviceFilterValue = el.deviceFilterValue.value;
-  saveSettings();
-});
-
 el.speedUnitSelect.addEventListener('change', () => {
   settings.speedUnit = el.speedUnitSelect.value;
   saveSettings();

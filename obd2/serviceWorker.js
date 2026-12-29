@@ -1,5 +1,5 @@
 const PREFIX = 'obd2-static-';
-const CACHE = `${PREFIX}v3`;
+const CACHE = `${PREFIX}v4`;
 const ASSETS = [
   './',
   'style.css',
