@@ -9,7 +9,10 @@ const CONNECT_TIMEOUT = 20000;
 const AUTO_READ = [0x1800, 0x180a, 0x180f];
 
 const bt = navigator.bluetooth;
-const canScan = typeof bt?.requestLEScan === 'function';
+// Desktop Linux exposes requestLEScan, but its prompt never lists a device, so use the chooser there.
+const isLinux = (navigator.userAgentData?.platform || navigator.platform) === 'Linux'
+  || (!navigator.userAgentData && /X11; Linux/.test(navigator.userAgent));
+const canScan = !isLinux && typeof bt?.requestLEScan === 'function';
 const canWatch = typeof window.BluetoothDevice?.prototype.watchAdvertisements === 'function';
 
 const entries = new Map(); // device.id -> entry
@@ -275,6 +278,7 @@ function updateScanUI() {
 function explain(error) {
   if (error.name === 'NotFoundError') return 'No device was chosen.';
   if (error.name === 'NotAllowedError') return 'Bluetooth permission was denied.';
+  if (/cancell?ed the permission prompt/i.test(error.message)) return 'Scan canceled. Choose Allow in the prompt to list devices.';
   return error.message || 'Bluetooth request failed.';
 }
 
@@ -580,7 +584,8 @@ setInterval(() => {
 
 $('noticeText').textContent = !bt
   ? 'This browser has no Web Bluetooth. Use Chrome or Edge on Android or a computer.'
-  : 'Live scanning is off in this browser, so devices are added one at a time.';
+  : isLinux ? 'Browsers on Linux do not support live scanning, so devices are added one at a time.'
+    : 'Live scanning is off in this browser, so devices are added one at a time.';
 $('notice').hidden = canScan;
 $('noticeBtn').addEventListener('click', () => $('menu').showModal());
 
