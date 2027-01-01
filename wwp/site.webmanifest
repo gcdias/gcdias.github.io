@@ -1,0 +1,15 @@
+{
+    "name": "wwp",
+    "short_name": "wwp",
+    "icons": [
+      {
+          "src": "icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml",
+          "purpose": "any"
+      }
+    ],
+    "theme_color": "#000000",
+    "background_color": "#000000",
+    "display": "fullscreen"
+  }
