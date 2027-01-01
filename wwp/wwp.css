@@ -134,18 +134,25 @@ input[type="checkbox"] {
   display: inline;
 }
 
+/* The input is taller than its visible line, so that a mouse can grab it */
 input[type='range'] {
   appearance: none;
-	-webkit-appearance: none;
-  -moz-appearance: none;
-	background-color: #0844;
-  align-items: center;
+  -webkit-appearance: none;
+  background: transparent;
   width: calc(100% - 24px);
-  margin: 24px;
+  height: 32px;
+  margin: 8px 24px 9px;
   cursor: pointer;
-  transition: 0.5s;
+  &::-webkit-slider-runnable-track {
+    background-color: #0848;
+    height: 1px;
+  }
+  &::-moz-range-track {
+    background-color: #0848;
+    height: 1px;
+  }
   &::-webkit-slider-thumb {
-    -webkit-appearance: none !important;
+    -webkit-appearance: none;
     appearance: none;
     height: 8px;
     width: 8px;
@@ -153,18 +160,21 @@ input[type='range'] {
     background-color: #0b4;
     outline: 8px solid #0842;
     border-radius: 50%;
-    &:active {
-      background-color: #0f4;
-      outline: 2px solid #084;
-    };
-    &:hover {
-      background-color: #0f4;
-      outline: 2px solid #082;
-    };
-  };
-  &::-webkit-slider-runnable-track {
-    background-color: #0844;
-    height: 1px;
-    pointer-events: none;
-  };
+  }
+  &::-moz-range-thumb {
+    height: 8px;
+    width: 8px;
+    border: none;
+    background-color: #0b4;
+    outline: 8px solid #0842;
+    border-radius: 50%;
+  }
+  &:hover::-webkit-slider-thumb {
+    background-color: #0f4;
+    outline-color: #0846;
+  }
+  &:hover::-moz-range-thumb {
+    background-color: #0f4;
+    outline-color: #0846;
+  }
 }

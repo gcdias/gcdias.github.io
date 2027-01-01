@@ -50,15 +50,15 @@ const settings = {
     });
     settings.add(d, "humidity", -1, 100, -1, (v,l) => {
       settings.humidity = v < 0 ? 'auto' : v / 100.0;
-      l.innerHTML = "humidity: " + (v < 0 ? "auto" : settings.humidity * 100 + "%");
+      l.innerHTML = "humidity: " + (v < 0 ? "auto" : v + "%");
     });
     settings.add(d, "clouds", -1, 100, -1, (v,l) => {
       settings.clouds = v < 0 ? 'auto' : v / 100.0;
-      l.innerHTML = "clouds: " + (v < 0 ? "auto" : settings.clouds * 100 + "%");
+      l.innerHTML = "clouds: " + (v < 0 ? "auto" : v + "%");
     });
     settings.add(d, "clouds low", -1, 100, -1, (v,l) => {
       settings.cloudsLow = v < 0 ? 'auto' : v / 100.0;
-      l.innerHTML = "clouds low: " + (v < 0 ? "auto" : settings.cloudsLow * 100 + "%");
+      l.innerHTML = "clouds low: " + (v < 0 ? "auto" : v + "%");
     });
     settings.add(d, "rain", -1, 100, -1, (v,l) => {
       settings.rain = v < 0 ? 'auto' : v / 10.0;
@@ -97,8 +97,11 @@ const settings = {
     l.setAttribute('for', 's' + n);
     d.appendChild(l);
     d.appendChild(s);
-    s.addEventListener('change', (e) => {
+    // "input" also fires while dragging, so the sky follows the slider
+    s.addEventListener('input', (e) => {
       onchangeListener(e.target.value, l);
+      if (webGl)
+        upd();
     });
     onchangeListener(def, l);
   }
