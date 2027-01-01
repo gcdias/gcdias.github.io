@@ -65,13 +65,11 @@
             "dmsg":  "The system will restart automatically",
             "link": "systemctl reboot"
         },
-        "rebootuefi": {
-            "label": "Reboot to UEFI",
-            "icon": "application-x-firmware-symbolic",
-            "type": "app",
-            "countdown": "60",
-            "dmsg":  "The system will restart UEFI automatically",
-            "link": "systemctl reboot --firmware-setup"
+        "reboottoentry": {
+            "label": "Restart to…",
+            "icon": "system-reboot-symbolic",
+            "type": "built_in",
+            "link": "rebootToEntry"
         },
         "shutdown": {
             "label": "Shutdown",

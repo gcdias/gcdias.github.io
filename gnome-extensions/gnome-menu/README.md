@@ -48,9 +48,15 @@ Supported item types:
   arguments, without invoking a shell.
 - `built_in`: calls a supported extension action named by `link`:
   `showAbout`, `showAppGrid`, `openRecentItems`, `openPreferences`,
-  `systemSuspend`, `minimizeWindows`, or `closeWindows`. `openprefs` is also
+  `systemSuspend`, `rebootToEntry`, `minimizeWindows`, or `closeWindows`. `openprefs` is also
   accepted as a compatibility alias for `openPreferences`. The window actions
   apply to application windows (including dialogs) on all workspaces.
+  `rebootToEntry` offers the UEFI firmware settings followed by the active boot
+  entries reported by `efibootmgr`, sorted by disk type and then by name, with
+  the name, size, and type (NVMe, SSD, HDD, or USB) of the disk each one is on.
+  Selecting an entry sets it as the next boot
+  only (`BootNext`, which requires administrator authentication). Every option
+  restarts immediately.
 - `recents`: opens the recent-items location.
 - `uri`: opens `link` in Nautilus. Links beginning with `~/` are resolved
   relative to the user's home directory.
