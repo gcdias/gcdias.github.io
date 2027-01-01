@@ -1,5 +1,5 @@
 // Bump the version whenever one of the assets changes.
-const cacheName = "wwp-static-v4";
+const cacheName = "wwp-static-v5";
 const appPath = "/wwp";
 const assets = [
   `${appPath}/`,

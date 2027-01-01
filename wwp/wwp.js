@@ -23,6 +23,8 @@ const settings = {
   sId: document.getElementById('settings'),
   timeId: document.getElementById('time'),
   
+  // refresh rates in ms; 0 is live, i.e. drawn on every screen frame
+  rates: [0, 500, 1000, 2000, 3000, 4000, 5000],
   live: false,
   rate: 2000,
   
@@ -37,8 +39,12 @@ const settings = {
   
   init: function(){
     this.urlParams = new URLSearchParams(window.location.search);
-    this.rate = parseInt(this.urlParams.get('live') || 2000);
-    this.live = this.rate === 0;
+    // ?live=ms takes precedence over the rate chosen in the settings
+    const rate = parseInt(this.urlParams.get('live') ?? localStorage.getItem('wwp-rate'));
+    if (rate >= 0)
+      this.rate = rate;
+    if (!this.rates.includes(this.rate))
+      this.rates = [...this.rates, this.rate].sort((a, b) => a - b);
     this.bId.addEventListener('change', settings.toggleSettings);
     if (this.urlParams.get('info'))
       this.bId.click();
@@ -75,6 +81,15 @@ const settings = {
     settings.add(d, "offset", 0, 100,0, (v,l) => {
       settings.xoffset = v / 100.0;
       l.innerHTML = "x offset: " + settings.xoffset.toFixed(2);
+    });
+    settings.add(d, "refresh rate", 0, settings.rates.length - 1, settings.rates.indexOf(settings.rate), (v,l) => {
+      settings.rate = settings.rates[v];
+      settings.live = settings.rate === 0;
+      l.innerHTML = "refresh rate: " + (settings.live ? "live" : settings.rate + " ms");
+      if (webGl) {
+        localStorage.setItem('wwp-rate', settings.rate);
+        startRefresh();
+      }
     });
     this.toggleSettings();
   },
@@ -233,14 +248,31 @@ let webGl;
 function init(gl){
   webGl = gl;
   setUniforms();
-  webGl.start(settings.live);
-  setInterval(upd, settings.rate);
+  webGl.start(false);
+  startRefresh();
   // GlCanvas assigns its resize method unbound, so it does nothing on rotation
   window.onresize = () => {
     webGl.resize();
     if (!settings.live)
       webGl.render();
   };
+}
+
+let refreshTimer, liveFrame;
+
+function startRefresh(){
+  clearInterval(refreshTimer);
+  cancelAnimationFrame(liveFrame);
+  // when live, the timer only keeps the sun and weather values up to date
+  refreshTimer = setInterval(upd, settings.live ? 1000 : settings.rate);
+  if (settings.live)
+    drawLive();
+}
+
+// GlCanvas cannot stop its own loop, so the live one runs here
+function drawLive(){
+  webGl.render();
+  liveFrame = requestAnimationFrame(drawLive);
 }
 
 function upd(){
