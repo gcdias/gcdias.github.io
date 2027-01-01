@@ -1,15 +1,19 @@
 {
-    "name": "wwp",
-    "short_name": "wwp",
-    "icons": [
-      {
-          "src": "icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml",
-          "purpose": "any"
-      }
-    ],
-    "theme_color": "#000000",
-    "background_color": "#000000",
-    "display": "fullscreen"
-  }
+  "name": "Weather Wallpaper",
+  "short_name": "Weather",
+  "description": "Live wallpaper that draws the sky from the current weather, sun and moon at your location.",
+  "id": "/wwp/",
+  "start_url": "/wwp/",
+  "scope": "/wwp/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "theme_color": "#000000",
+  "background_color": "#000000",
+  "categories": ["weather", "personalization"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

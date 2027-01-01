@@ -201,6 +201,9 @@ const wwprov = {
       wwprov.pos.longitude = cache.longitude;
       wwprov.wth.data = cache.wwdata;
       if (callback) callback();
+      // Show the saved forecast right away, then replace it if it is outdated
+      if (Date.now() - wwprov.wth.timestamp > wwprov.wth.timeout)
+        wwprov.update(updateInfo);
     } else {
       wwprov.update(callback);
     }
@@ -229,6 +232,12 @@ function init(gl){
   setUniforms();
   webGl.start(settings.live);
   setInterval(upd, settings.rate);
+  // GlCanvas assigns its resize method unbound, so it does nothing on rotation
+  window.onresize = () => {
+    webGl.resize();
+    if (!settings.live)
+      webGl.render();
+  };
 }
 
 function upd(){

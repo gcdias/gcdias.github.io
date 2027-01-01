@@ -6,11 +6,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
   <title>Weather Wallpaper</title>
-  <link rel="manifest" href="site.webmanifest" crossorigin="use-credentials">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+  <meta name="description" content="Live wallpaper that draws the sky from the current weather, sun and moon at your location.">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Weather">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛅</text></svg>"/>
   <link rel="stylesheet" href="wwp.css">
 </head>
@@ -24,11 +26,8 @@
   </div>
   <input id="bsettings" type="checkbox">
   <div id="webstatus"></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"
-    integrity="sha512-F6rjAEKNMtM0aODcc/MdnAvhGxn7FCbAkKJ5FKba/fnD3gnN+LBEok326WAMdOhKQKYNr+j/tJEuV1PKwIfhCA=="
-    crossorigin="anonymous"
-    referrerpolicy="no-referrer"></script>
-  <script src="../common/glcanvas.js?v=250126"></script>
-  <script src="wwp.js?v=250306"></script>
+  <script src="vendor/suncalc.min.js"></script>
+  <script src="../common/glcanvas.js"></script>
+  <script src="wwp.js"></script>
 </body>
 </html>
