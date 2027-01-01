@@ -6,6 +6,8 @@
 #define CLOUDS_MAX 60
 #define CLOUD_OCTAVES 5
 #define MOUNTAIN_OCTAVES 10
+// Brightest the mountains can get, relative to the sky behind them
+#define MOUNTAIN_MAX 0.7
 
 uniform vec2  iResolution;
 uniform float iTime;
@@ -23,6 +25,7 @@ const float PI = 3.14159265359;
 const vec2  I  = vec2(0.0, 1.0);
 
 #define clip(x) clamp(x, 0.0, 1.0)
+#define luma(c) dot(c, vec3(0.2126, 0.7152, 0.0722))
 #define R11(x)  fract(sin(x) * 43758.5453)
 #define R13(p)  (fract(sin(dot(p, vec3(12.345, 67.89, 412.12))) * 42123.45) * 2.0 - 1.0)
 
@@ -103,6 +106,18 @@ float renderMountains(vec2 uv) {
   return m * (1.0 - haze * uv.y);
 }
 
+// Color of the mountains, lit by the clear sky. They are always darker than what
+// is behind them: their brightness levels off at MOUNTAIN_MAX * behind.
+vec3 shadeMountains(vec3 sky, float behind, float m, float cosGamma) {
+  float s = 0.5 * smoothstep(0.01, 0.1, cosGamma) * length(sky) * uCloudLow;
+  vec3 shade = mix(vec3(1.13, 1.04, 1.1), vec3(0.5 * s), uCloudLow);
+  float k = m * pow(uCloudLow, 3.0) * (1.0 - pow(uHumidity, 3.0)) * cosGamma;
+  vec3 color = max(s * mix(sky, shade * mix(1.0, uCloudLow, m), k), 0.0);
+  float excess = luma(color) / max(MOUNTAIN_MAX * behind, 1e-4);
+  excess *= excess;
+  return color / sqrt(sqrt(1.0 + excess * excess));
+}
+
 // --------------------------------------------------------------------- stars
 // https://www.shadertoy.com/view/NtsBzB
 
@@ -163,10 +178,10 @@ float cloudDensity(vec3 p, float minDensity) {
   return smoothstep(minDensity, 1.0, f);
 }
 
-vec3 addClouds(vec3 sky, vec2 uv, float cosGamma) {
-  float day = mix(0.05, 1.0, smoothstep(0.02, 0.12, cosGamma));
-  float overcast = mix(1.0, mix(0.6, 0.3, clip(uRain * 0.2)), smoothstep(0.95, 1.0, uClouds));
-  float light = min(day, overcast);
+// Grey level of a cloud. light: 0.05 at night to 1 by day, less if overcast
+#define cloudGrey(alpha, light) mix(light, 0.5 + alpha, light)
+
+vec3 addClouds(vec3 sky, vec2 uv, float day, float light) {
   float minDensity = 0.5 - 0.5 * uClouds;
   int steps = int(mix(float(CLOUDS_MIN), float(CLOUDS_MAX), uClouds * uClouds * uClouds * day));
 
@@ -181,7 +196,7 @@ vec3 addClouds(vec3 sky, vec2 uv, float cosGamma) {
     p += stride;
   }
   alpha = pow(alpha, 0.4545);
-  return mix(sky, vec3(mix(light, 0.5 + alpha, light)), uClouds * alpha);
+  return mix(sky, vec3(cloudGrey(alpha, light)), uClouds * alpha);
 }
 
 // ---------------------------------------------------------------------- rain
@@ -228,30 +243,30 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
   vec3 L = scatter * (1.0 - Fex);
   L *= sqrt(L) * mix(vec3(0.5), sqrt(scatter * Fex), clip(pow(1.0 - cosGamma, 5.0)));
-  float sunDisk = smoothstep(SUN_ARC, SUN_ARC + 2e-5, cosTheta);
+  float m = renderMountains(uv);
+  float sunDisk = m > 0.0 ? 0.0 : smoothstep(SUN_ARC, SUN_ARC + 2e-5, cosTheta);
   vec3 L0 = Fex * (0.1 * (1.0 - overcast) + 190.0 * sunEx * sunDisk);
   vec3 sky = pow(0.04 * (L + L0), vec3(1.0 / (1.0 + sunFd)));
-
-  float m = renderMountains(uv);
 
   if (uSunPosition <= -0.12 && uClouds <= 0.9 && m <= 0.0)
     sky += renderStars(uv);
 
   sky = acesFilmic(sky);
 
-  // mountains hide the clouds unless it is foggy, and are black at night
-  float mountainLight = smoothstep(0.01, 0.1, cosGamma);
-  if (uClouds > 0.0 && m <= humidity3 * cloudLow3 && (m <= 0.0 || mountainLight > 0.0))
-    sky = addClouds(sky, uv, cosGamma);
+  float day = mix(0.05, 1.0, smoothstep(0.02, 0.12, cosGamma));
+  float cloudLight = min(day,
+    mix(1.0, mix(0.6, 0.3, clip(uRain * 0.2)), smoothstep(0.95, 1.0, uClouds)));
+  if (m <= 0.0 && uClouds > 0.0)
+    sky = addClouds(sky, uv, day, cloudLight);
 
   // moonlight according to the moon phase
   sky += NIGHT * (1.0 - cosGamma) * (1.0 + sin(PI * uMoon * (1.0 - clouds3)));
 
   if (m > 0.0) {
-    float s = 0.5 * mountainLight * length(sky) * uCloudLow;
-    vec3 shade = mix(vec3(1.13, 1.04, 1.1), vec3(0.5 * s), uCloudLow);
-    sky = s * mix(sky, shade * mix(1.0, uCloudLow, m),
-      m * cloudLow3 * (1.0 - humidity3) * cosGamma);
+    // the clouds behind are not drawn, so assume their darkest grey
+    float behind = luma(sky);
+    behind = mix(behind, min(behind, cloudGrey(0.0, cloudLight)), uClouds);
+    sky = shadeMountains(sky, behind, m, cosGamma);
   }
 
   if (uClouds > 0.89) {
